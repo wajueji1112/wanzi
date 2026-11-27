@@ -106,6 +106,9 @@ ul, ol { padding: 0; list-style: none; }
   font: inherit; color: var(--ink); min-width: 0;
 }
 .searchbar input::placeholder { color: #B9AFA4; }
+/* 去掉浏览器自带的搜索清除按钮，样式太突兀 */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
 .searchbar svg { width: 17px; height: 17px; color: var(--muted); flex: 0 0 17px; }
 
 /* ---------- 区块 ---------- */
@@ -302,7 +305,7 @@ ul, ol { padding: 0; list-style: none; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-/* ---------- 冰箱入口 ---------- */
+/* ---------- 「找菜」入口 ---------- */
 .fridge-entry {
   display: flex; align-items: center; gap: 11px;
   width: 100%; text-align: left;
@@ -313,6 +316,10 @@ ul, ol { padding: 0; list-style: none; }
   box-shadow: var(--shadow);
 }
 .fridge-entry:active { transform: scale(.99); }
+.finder-row { padding: 16px 14px; margin-bottom: 10px; }
+.finder-row .fr-thumb { width: 46px; height: 46px; flex: 0 0 46px; font-size: 22px; }
+.finder-row .fr-main strong { font-size: 15px; }
+.finder-row .fr-main em { font-size: 11px; margin-top: 2px; }
 .fe-ico {
   width: 38px; height: 38px; flex: 0 0 38px;
   border-radius: 13px;
@@ -407,6 +414,21 @@ ul, ol { padding: 0; list-style: none; }
 }
 .fr-badge.ok { background: #E7F2E9; color: #4E7A5C; }
 .fr-badge.miss { background: #FBF1E5; color: #9A7B4F; }
+.fr-badge.num { background: #F3F0E8; color: #91877C; }
+
+/* 菜谱库的搜索与筛选 */
+.lib-bar { padding: 10px 16px 4px; }
+.lib-bar input {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 11px 13px;
+  font: inherit; font-size: 16px;
+  outline: 0;
+}
+.lib-bar input:focus { border-color: #E3CDBD; }
+.lib-chips { padding: 10px 16px 12px; margin: 0; }
 .fr-more {
   padding: 6px 16px 2px;
   font-size: 11px; color: var(--muted); line-height: 1.6;

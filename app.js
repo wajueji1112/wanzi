@@ -51,7 +51,7 @@
   var spiceWord = function (n) { return ['', '微辣', '中辣', '特辣'][Math.min(n || 0, 3)]; };
 
   var IC = {
-    film: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.6" width="18" height="14.8" rx="3.2"/><path d="M8 4.6v14.8M16 4.6v14.8"/></svg>',
+    menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="4.2" width="17.2" height="15.6" rx="3.2"/><path d="M7.4 9.2h9.2M7.4 12.4h9.2M7.4 15.6h5.6"/></svg>',
     heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.1c-.3 0-.6-.1-.8-.3C6.9 16.4 3.6 13.3 3.6 9.9 3.6 7.2 5.8 5 8.5 5c1.5 0 2.8.7 3.5 1.8C12.7 5.7 14 5 15.5 5c2.7 0 4.9 2.2 4.9 4.9 0 3.4-3.3 6.5-7.6 9.9-.2.2-.5.3-.8.3z"/></svg>',
     basket: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 9.4h16.8l-1.6 9.3a1.6 1.6 0 0 1-1.6 1.3H6.8a1.6 1.6 0 0 1-1.6-1.3L3.6 9.4z"/><path d="M8.8 9.4 12 4.1l3.2 5.3"/></svg>',
     paw: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><ellipse cx="7.6" cy="9" rx="2" ry="2.3"/><ellipse cx="12" cy="7.1" rx="2" ry="2.3"/><ellipse cx="16.4" cy="9" rx="2" ry="2.3"/><path d="M12 11.8c2.7 0 4.8 2 4.8 4.2 0 1.7-1.5 2.7-3 2.7-1 0-1.3-.4-1.8-.4s-.8.4-1.8.4c-1.5 0-3-1-3-2.7 0-2.2 2.1-4.2 4.8-4.2z"/></svg>',
@@ -204,7 +204,8 @@
       v: 4, me: 'm1', members: members, dishes: dishes,
       orders: orders, wishes: wishes, extra: [], checked: {},
       tab: 'home', filter: 'all', daily: [], dailyDate: '',
-      searching: false, query: '', fridge: [], fridgeMode: 'pick', updatedAt: 0
+      searching: false, query: '', fridge: [], fridgeMode: 'pick',
+      libQuery: '', libFilter: 'all', updatedAt: 0
     };
   }
 
@@ -213,7 +214,14 @@
       var raw = localStorage.getItem(KEY);
       if (raw) {
         var o = JSON.parse(raw);
-        if (o && o.v === 4 && Array.isArray(o.dishes) && o.dishes.length) return o;
+        if (o && o.v === 4 && Array.isArray(o.dishes) && o.dishes.length) {
+          /* 老存档可能缺后来加的字段 */
+          if (typeof o.libQuery !== 'string') o.libQuery = '';
+          if (!o.libFilter) o.libFilter = 'all';
+          if (!Array.isArray(o.fridge)) o.fridge = [];
+          if (typeof o.updatedAt !== 'number') o.updatedAt = 0;
+          return o;
+        }
       }
     } catch (e) { /* 隐私模式等，忽略 */ }
     return hydrate();
@@ -237,12 +245,14 @@
     var ui = {
       tab: S.tab || 'home', filter: S.filter || 'all',
       searching: !!S.searching, query: S.query || '',
-      fridge: Array.isArray(S.fridge) ? S.fridge : [], fridgeMode: S.fridgeMode || 'pick'
+      fridge: Array.isArray(S.fridge) ? S.fridge : [], fridgeMode: S.fridgeMode || 'pick',
+      libQuery: S.libQuery || '', libFilter: S.libFilter || 'all'
     };
     p.updatedAt = remote.updatedAt || 0;
     S = p;
     S.tab = ui.tab; S.filter = ui.filter; S.searching = ui.searching;
     S.query = ui.query; S.fridge = ui.fridge; S.fridgeMode = ui.fridgeMode;
+    S.libQuery = ui.libQuery; S.libFilter = ui.libFilter;
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 忽略 */ }
     return true;
   }
@@ -345,8 +355,7 @@
   }
 
   /* 冰箱反查：给我现有的食材，列出能做的菜 */
-  function fridgeMatch(sel) {
-    var set = {};
+  function fridgeMatch(sel) {    var set = {};
     sel.forEach(function (n) { set[n] = 1; });
     var out = [];
     function consider(d, kind) {
@@ -375,12 +384,13 @@
   /* ---------------- 派生数据 ---------------- */
   function daysSince(d) { return d.last ? (now() - d.last) / DAY : null; }
 
+  /* 卡片角标：说人话，不用电影词 */
   function ticketFor(d) {
-    if (d.cooked >= 10) return '招牌';
-    if (d.cooked <= 2) return '新片';
+    if (d.cooked === 0) return '未尝试';
     var dd = daysSince(d);
-    if (dd != null && dd < 7) return '刚上映';
-    return '在映';
+    if (dd != null && dd < 7) return '刚做过';
+    if (d.cooked >= 10) return '招牌';
+    return '常做';
   }
 
   function warnings(d) {
@@ -639,7 +649,7 @@
     var st = cartStats();
     var left = st.total - st.done;
     var tabs = [
-      { k: 'home', label: '片单', icon: 'film', badge: 0, calm: 0 },
+      { k: 'home', label: '菜单', icon: 'menu', badge: 0, calm: 0 },
       { k: 'want', label: '想吃', icon: 'heart', badge: openCount, calm: 0 },
       { k: 'cart', label: '采购', icon: 'basket', badge: left, calm: 1 },
       { k: 'us', label: '我们', icon: 'paw', badge: 0, calm: 0 }
@@ -670,10 +680,10 @@
     var p = pal(d.pal);
     return '<button class="hero" data-dish="' + d.id + '" style="--a:' + p.a + ';--b:' + p.b + '">' +
       '<span class="hero-txt">' +
-        '<span class="hero-tag">主厨推荐</span>' +
+        '<span class="hero-tag">换换口味</span>' +
         '<strong>' + esc(d.title) + '</strong>' +
         '<span>' + d.time + ' 分钟 · ' + d.serves + ' 人份 · ' + esc(d.level) + '</span>' +
-        '<em class="hero-cta">看看这道 ›</em>' +
+        '<em class="hero-cta">看看怎么做 ›</em>' +
       '</span>' +
       '<span class="hero-food">' + d.emoji + '</span>' +
     '</button>';
@@ -684,7 +694,7 @@
       '<strong>' + esc(title) + '</strong><p>' + esc(text) + '</p></div>';
   }
 
-  /* ---------------- 页面：片单 ---------------- */
+  /* ---------------- 页面：菜单 ---------------- */
   function gridInner() {
     var list = visibleDishes();
     if (!list.length) {
@@ -704,25 +714,26 @@
           '<input id="q" type="search" placeholder="找一道菜，比如 番茄" value="' + esc(S.query) + '">' +
           '<button class="muted" data-act="toggle-search" style="font-size:12px">取消</button>' +
         '</div>' +
-        '<div id="gridwrap">' + gridInner() + '</div>';
+        '<div id="gridwrap">' + gridInner() + '</div>' +
+        '<div id="libwrap">' + searchLibHTML() + '</div>';
       return;
     }
 
     var daily = S.daily.map(dish).filter(Boolean);
     $('#view').innerHTML = topbarHTML(sub) +
       '<section class="sec">' +
-        '<div class="sec-head"><h2>今日档期</h2>' +
+        '<div class="sec-head"><h2>今日推荐</h2>' +
           '<button class="ghost" data-act="reroll">换一批 ↻</button></div>' +
         '<div class="hero-row">' + daily.map(heroCard).join('') + '</div>' +
       '</section>' +
-      '<button class="fridge-entry" data-act="open-fridge">' +
-        '<span class="fe-ico">🧊</span>' +
-        '<span class="fe-txt"><strong>冰箱里有什么？</strong>' +
-          '<em>' + (S.fridge.length ? '已选 ' + S.fridge.length + ' 样，看看能做什么' : '选几样现有食材，反查能做的菜') + '</em></span>' +
+      '<button class="fridge-entry" data-act="open-finder">' +
+        '<span class="fe-ico">🧭</span>' +
+        '<span class="fe-txt"><strong>找菜</strong>' +
+          '<em>看冰箱里有什么，或翻 ' + LIB.length + ' 道菜谱库</em></span>' +
         '<span class="fe-arrow">›</span>' +
       '</button>' +
       '<section class="sec">' +
-        '<div class="sec-head"><h2>家的片单</h2><span class="muted">' + S.dishes.length + ' 道</span></div>' +
+        '<div class="sec-head"><h2>家的菜单</h2><span class="muted">精选 ' + S.dishes.length + ' 道</span></div>' +
         '<div class="chips">' + CHIPS.map(function (c) {
           return '<button class="chip' + (S.filter === c.k ? ' on' : '') +
             '" data-act="filter" data-f="' + c.k + '">' + c.label + '</button>';
@@ -734,6 +745,8 @@
   function refreshGrid() {
     var el = $('#gridwrap');
     if (el) el.innerHTML = gridInner();
+    var lw = $('#libwrap');
+    if (lw) lw.innerHTML = searchLibHTML();
   }
 
   /* ---------------- 页面：想吃 ---------------- */
@@ -793,7 +806,7 @@
         '<div class="sec-head"><h2>待做</h2><span class="muted">' + open.length + ' 单</span></div>' +
         (open.length
           ? '<div class="list">' + open.map(orderRow).join('') + '</div>'
-          : emptyHTML('还没人点菜', '去片单挑一道，点「我想吃这道」就会出现一单')) +
+          : emptyHTML('还没人点菜', '去菜单挑一道，点「我想吃这道」就会出现一单')) +
       '</section>' +
       '<section class="sec">' +
         '<div class="sec-head"><h2>愿望清单</h2><span class="muted">' + wishes.length + ' 条</span></div>' +
@@ -847,7 +860,7 @@
     $('#view').innerHTML = topbarHTML('买菜不用再跑第二趟') +
       '<div class="progress-card">' +
         '<div class="progress-top"><strong>' + (st.total ? '已买 ' + st.done + ' / ' + st.total + ' 样' : '清单空着') + '</strong>' +
-          '<span>' + (st.total ? pct + '%' : '去片单点几道菜') + '</span></div>' +
+          '<span>' + (st.total ? pct + '%' : '去菜单点几道菜') + '</span></div>' +
         '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
       '</div>' +
       '<div class="add-row">' +
@@ -913,6 +926,152 @@
       '</section>' +
       '<button class="danger-link" data-act="reset">清空演示数据，重新来过</button>' +
       '<div style="height:20px"></div>';
+  }
+
+  /* ---------------- 菜谱库浏览 ---------------- */
+  var LIB_FILTERS = [
+    ['all', '全部'],
+    ['easy', '简单'],
+    ['normal', '普通'],
+    ['hard', '困难'],
+    ['pot', '一口大锅'],
+    ['oven', '烤箱'],
+    ['air', '空气炸锅'],
+    ['rice', '电饭煲']
+  ];
+
+  function libDishes(q, f) {
+    var qq = (q || '').trim();
+    var out = [];
+    for (var i = 0; i < LIB.length; i++) {
+      var it = LIB[i];
+      var tools = it[4] || '';
+      if (f === 'easy' && it[2] !== '简单') continue;
+      if (f === 'normal' && it[2] !== '普通') continue;
+      if (f === 'hard' && it[2] !== '困难') continue;
+      if (f === 'pot' && tools.indexOf('锅') < 0) continue;
+      if (f === 'oven' && tools.indexOf('烤箱') < 0) continue;
+      if (f === 'air' && tools.indexOf('空气炸锅') < 0) continue;
+      if (f === 'rice' && tools.indexOf('电饭煲') < 0) continue;
+      if (qq && (it[0] + it[1].join('') + (it[3] || '') + tools).indexOf(qq) < 0) continue;
+      out.push(libToDish(it));
+    }
+    /* 简单先；同难度里按菜名哈希稳定打散，免得一打开全是白菜或全是一样菜 */
+    var RANK = { '简单': 0, '普通': 1, '困难': 2 };
+    function hash(s) {
+      var h = 0;
+      for (var j = 0; j < s.length; j++) h = (h * 31 + s.charCodeAt(j)) >>> 0;
+      return h % 9973;
+    }
+    out.sort(function (a, b) {
+      var ra = RANK[a.level] != null ? RANK[a.level] : 3;
+      var rb = RANK[b.level] != null ? RANK[b.level] : 3;
+      if (ra !== rb) return ra - rb;
+      return hash(a.title) - hash(b.title);
+    });
+    return out;
+  }
+
+  function libRow(d) {
+    var p = pal(d.pal);
+    /* 把「有什么」写出来 —— 光写难度和样数，看起来都是空的 */
+    var names = d.ing.map(function (x) { return x[0]; });
+    var shown = names.slice(0, 3).join('、') + (names.length > 3 ? ' 等' : '');
+    var meta = [d.level, shown].filter(Boolean).join(' · ');
+    return '<button class="fr-row" data-act="fridge-open" data-id="' + d.id + '">' +
+      '<span class="fr-thumb" style="--a:' + p.a + ';--b:' + p.b + '">' + d.emoji + '</span>' +
+      '<span class="fr-main"><strong>' + esc(d.title) + '</strong><em>' + esc(meta) + '</em></span>' +
+      '<span class="fr-badge num">' + d.ing.length + ' 样</span>' +
+    '</button>';
+  }
+
+  /* 首页搜索时，顺便把菜谱库的结果也带出来 */
+  function searchLibHTML() {
+    var q = (S.query || '').trim();
+    if (!q) return '';
+    var list = libDishes(q, 'all');
+    if (!list.length) return '';
+    return '<div class="fr-sec" style="margin-top:22px"><span>菜谱库里还有 ' + list.length + ' 道</span></div>' +
+      list.slice(0, 8).map(libRow).join('') +
+      (list.length > 8
+        ? '<p class="fr-more">看到「菜谱库」入口可以翻全部 ' + LIB.length + ' 道</p>'
+        : '');
+  }
+
+
+  /* ---------------- 找菜：冰箱反查 / 菜谱库，一个入口分两条路 ---------------- */
+  function openFinder() {
+    $('#layer').innerHTML =
+      '<div class="scrim" data-act="close-layer"></div>' +
+      '<article class="sheet fr-sheet">' +
+        '<div class="fr-head">' +
+          '<div class="fr-title"><strong>找菜</strong>' +
+            '<span>知道有什么就看左边，不知道就翻右边</span></div>' +
+          '<button class="icon-btn" data-act="close-layer" aria-label="关闭">' + IC.close + '</button>' +
+        '</div>' +
+        '<div class="fr-body" style="padding-top:16px">' +
+          '<button class="fr-row finder-row" data-act="open-fridge">' +
+            '<span class="fr-thumb" style="--a:#D8EAF4;--b:#A6CDE3">🧊</span>' +
+            '<span class="fr-main"><strong>冰箱里有什么</strong>' +
+              '<em>选几样现有食材，反查能做的菜</em></span>' +
+            '<span class="fe-arrow">›</span>' +
+          '</button>' +
+          '<button class="fr-row finder-row" data-act="open-library">' +
+            '<span class="fr-thumb" style="--a:#F4EFE3;--b:#E4D7C3">📖</span>' +
+            '<span class="fr-main"><strong>菜谱库 · ' + LIB.length + ' 道</strong>' +
+              '<em>家常菜大全，每道都有做法视频</em></span>' +
+            '<span class="fe-arrow">›</span>' +
+          '</button>' +
+        '</div>' +
+      '</article>';
+    document.body.classList.add('lock');
+  }
+
+  /* ---------------- 菜谱库：一屏浏览 653 道 ---------------- */
+  function libSheetBody(q, f) {
+    var list = libDishes(q, f);
+    if (!list.length) {
+      return emptyHTML('没有符合条件的菜', '换个词试试，或者把筛选改回「全部」');
+    }
+    var CAP = 60;
+    var html = list.slice(0, CAP).map(libRow).join('');
+    if (list.length > CAP) {
+      html += '<p class="fr-more">还有 ' + (list.length - CAP) + ' 道，用上面的搜索框或筛选缩小范围</p>';
+    }
+    return html;
+  }
+
+  function renderLibrarySheet() {
+    var f = S.libFilter || 'all';
+    $('#layer').innerHTML =
+      '<div class="scrim" data-act="close-layer"></div>' +
+      '<article class="sheet fr-sheet">' +
+        '<div class="fr-head">' +
+          '<div class="fr-title"><strong>菜谱库</strong>' +
+            '<span>' + LIB.length + ' 道家常菜，每道都带做法视频</span></div>' +
+          '<button class="icon-btn" data-act="close-layer" aria-label="关闭">' + IC.close + '</button>' +
+        '</div>' +
+        '<div class="lib-bar">' +
+          '<input id="libq" type="search" placeholder="搜菜名、主料或厨具，比如 土豆" ' +
+            'value="' + esc(S.libQuery || '') + '">' +
+        '</div>' +
+        '<div class="chips lib-chips">' + LIB_FILTERS.map(function (c) {
+          return '<button class="chip' + (f === c[0] ? ' on' : '') +
+            '" data-act="lib-filter" data-f="' + c[0] + '">' + c[1] + '</button>';
+        }).join('') + '</div>' +
+        '<div class="fr-body" id="liblist">' + libSheetBody(S.libQuery, f) + '</div>' +
+      '</article>';
+    document.body.classList.add('lock');
+  }
+
+  function refreshLib() {
+    var el = $('#liblist');
+    if (el) el.innerHTML = libSheetBody(S.libQuery, S.libFilter);
+  }
+
+  function openLibrary() {
+    S.libFilter = S.libFilter || 'all';
+    renderLibrarySheet();
   }
 
   /* ---------------- 冰箱里有什么 ---------------- */
@@ -1266,8 +1425,22 @@
   function handleAct(act, el) {
     var id = el.dataset.dish;
     switch (act) {
+      case 'open-finder':
+        openFinder();
+        break;
       case 'open-fridge':
         openFridge();
+        break;
+      case 'open-library':
+        openLibrary();
+        break;
+      case 'lib-filter':
+        S.libFilter = el.dataset.f;
+        save();
+        $$('.lib-chips .chip').forEach(function (c) {
+          c.classList.toggle('on', c.dataset.f === S.libFilter);
+        });
+        refreshLib();
         break;
       case 'fridge-pick':
         var ing = el.dataset.ing;
@@ -1401,11 +1574,14 @@
         }
         break;
       case 'reset':
-        if (confirm('清空所有演示数据，回到初始状态？')) {
+        if (confirm('清空全部数据、回到初始状态？\n\n注意：全家人的数据会一起重置，包括云端那份。')) {
           try { localStorage.removeItem(KEY); } catch (e) { /* 忽略 */ }
           S = hydrate();
-          save();
           render();
+          if (window.CLOUD && window.CLOUD.on && window.CLOUD.drop) {
+            /* 先删云端再推新的，否则一刷新又被旧数据盖回去 */
+            window.CLOUD.drop().then(function () { window.CLOUD.now(S); });
+          }
           toast('已经重来一遍');
         }
         break;
@@ -1465,6 +1641,10 @@
     if (e.target.id === 'q') {
       S.query = e.target.value;
       refreshGrid();
+    }
+    if (e.target.id === 'libq') {
+      S.libQuery = e.target.value;
+      refreshLib();
     }
   });
 

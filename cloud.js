@@ -70,7 +70,7 @@ window.CLOUD = (function () {
   }
 
   /* 这几项是「本机在看哪儿」，不推到云端，免得家人一改动就把你拽到他那一页 */
-  var UI_KEYS = ['tab', 'filter', 'searching', 'query', 'fridge', 'fridgeMode'];
+  var UI_KEYS = ['tab', 'filter', 'searching', 'query', 'fridge', 'fridgeMode', 'libQuery', 'libFilter'];
   function snapshot(state) {
     var c = {};
     for (var k in state) { if (UI_KEYS.indexOf(k) < 0) c[k] = state[k]; }
@@ -109,11 +109,28 @@ window.CLOUD = (function () {
     pushTimer = setTimeout(function () { doPush(state); }, 800);
   }
 
+  /* 清空云端这一行（「重置全家数据」用） */
+  function drop() {
+    if (!on) return Promise.resolve();
+    return fetch(base() + '?id=eq.' + encodeURIComponent(cfg.familyId), {
+      method: 'DELETE',
+      headers: headers({ Prefer: 'return=minimal' })
+    })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        setStatus('ok', '云端已清空');
+      })
+      .catch(function (e) {
+        setStatus('err', '清空失败：' + e.message);
+      });
+  }
+
   return {
     on: on,
     pull: pull,
     push: push,
     now: doPush,
+    drop: drop,
     status: function () { return status; },
     onChange: function (fn) { listeners.push(fn); }
   };

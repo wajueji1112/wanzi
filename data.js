@@ -69,7 +69,7 @@ window.SEED = {
 
     { id: 'd5', title: '清蒸鲈鱼', sub: '宴客不慌，鲜到不用放盐', emoji: '🐟', pal: 'blue',
       tags: ['清淡', '宴客'], time: 25, level: '简单', serves: 3, spice: 0, allergens: ['海鲜'],
-      cooked: 3, lastDays: 30,
+      cooked: 0, lastDays: null,
       ing: [['鲈鱼', '1条'], ['小葱', '3根'], ['生姜', '5片'], ['蒸鱼豉油', '3勺'], ['料酒', '1勺'], ['食用油', '2勺']],
       steps: ['鱼两面划刀，抹料酒和盐，腹中塞姜片腌 10 分钟',
               '盘底垫葱段，把鱼架起来（受热更匀）',
@@ -99,7 +99,7 @@ window.SEED = {
 
     { id: 'd8', title: '土豆炖牛腩', sub: '炖一锅，明天带饭也香', emoji: '🐄', pal: 'yellow',
       tags: ['硬菜', '炖菜'], time: 90, level: '中等', serves: 3, spice: 0, allergens: ['牛肉'],
-      cooked: 2, lastDays: 45,
+      cooked: 0, lastDays: null,
       ing: [['牛腩', '500克'], ['土豆', '2个'], ['胡萝卜', '1根'], ['洋葱', '半个'], ['八角', '2个'], ['生姜', '4片'], ['生抽', '2勺'], ['老抽', '1勺'], ['料酒', '2勺']],
       steps: ['牛腩切块，冷水下锅焯水去沫',
               '热油炒香洋葱、姜片、八角',
@@ -200,7 +200,7 @@ window.SEED = {
 
     { id: 'd18', title: '蒜香排骨', sub: '烤箱版，不用守锅', emoji: '🦴', pal: 'purple',
       tags: ['硬菜', '孩子爱'], time: 40, level: '中等', serves: 3, spice: 0, allergens: [],
-      cooked: 2, lastDays: 40,
+      cooked: 0, lastDays: null,
       ing: [['排骨', '500克'], ['大蒜', '6瓣'], ['生抽', '2勺'], ['蜂蜜', '1勺'], ['料酒', '1勺'], ['黑胡椒', '少许']],
       steps: ['排骨洗净沥干，加蒜末、生抽、料酒、黑胡椒腌 30 分钟',
               { t: '烤箱 200 度烤 20 分钟（或空气炸锅 180 度）', s: 1200 },
@@ -277,7 +277,7 @@ window.SEED = {
 
     { id: 'd26', title: '水煮肉片', sub: '看着吓人，其实不难', emoji: '🔥', pal: 'red',
       tags: ['川味', '硬菜'], time: 30, level: '中等', serves: 3, spice: 3, allergens: ['辣'],
-      cooked: 2, lastDays: 50,
+      cooked: 0, lastDays: null,
       ing: [['猪里脊', '300克'], ['豆芽', '200克'], ['豆瓣酱', '2勺'], ['干辣椒', '10个'], ['花椒', '1勺'], ['淀粉', '1勺'], ['生抽', '2勺'], ['蒜末', '3瓣']],
       steps: ['肉切薄片，加生抽、淀粉腌 15 分钟',
               { t: '豆芽焯水，铺在碗底', s: 60 },
