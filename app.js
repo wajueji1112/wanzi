@@ -205,7 +205,7 @@
       orders: orders, wishes: wishes, extra: [], checked: {},
       tab: 'home', filter: 'all', daily: [], dailyDate: '',
       searching: false, query: '', fridge: [], fridgeMode: 'pick',
-      libQuery: '', libFilter: 'all', updatedAt: 0
+      libQuery: '', libFilter: 'all', custom: [], updatedAt: 0
     };
   }
 
@@ -220,6 +220,7 @@
           if (!o.libFilter) o.libFilter = 'all';
           if (!Array.isArray(o.fridge)) o.fridge = [];
           if (typeof o.updatedAt !== 'number') o.updatedAt = 0;
+          if (!Array.isArray(o.custom)) o.custom = [];
           return o;
         }
       }
@@ -259,6 +260,8 @@
 
   function dish(id) {
     for (var i = 0; i < S.dishes.length; i++) if (S.dishes[i].id === id) return S.dishes[i];
+    var cu = S.custom || [];
+    for (var j = 0; j < cu.length; j++) if (cu[j].id === id) return cu[j];
     return null;
   }
   function member(id) {
@@ -329,6 +332,8 @@
       ing: stuff.map(function (n) { return [n, '适量']; }),
       steps: [],
       video: it[5] || '',
+      tools: it[4] || '',
+      method: it[3] || '',
       cooked: 0,
       last: null,
       fromLib: true
@@ -367,6 +372,7 @@
       out.push({ d: d, kind: kind, hit: hit, miss: miss, total: req.length });
     }
     S.dishes.forEach(function (d) { consider(d, 'curated'); });
+    (S.custom || []).forEach(function (d) { consider(d, 'user'); });
     LIB.forEach(function (it) { consider(libToDish(it), 'lib'); });
     /* 缺得少的优先；一样缺时自家的精选菜排前面（有完整做法）；
        再按用上了你多少样食材排，最后按菜名 */
@@ -397,7 +403,7 @@
     var out = [];
     S.members.forEach(function (m) {
       var hits = (m.avoid || []).filter(function (t) {
-        if (t === '辣') return d.spice >= 2;
+        if (t === '辣') return d.spice >= 2 || (d.allergens || []).indexOf('辣') >= 0;
         return (d.allergens || []).indexOf(t) >= 0;
       });
       if (hits.length) out.push(m.emoji + ' ' + m.name + ' 不吃' + hits.join('、'));
@@ -426,12 +432,8 @@
 
   function ensureDaily(force) {
     var k = dayKey();
-    if (!force && S.dailyDate === k && S.daily.length === 3) return;
-    var ranked = S.dishes.map(function (d) {
-      return { d: d, s: scoreDish(d) + Math.random() * 2.2 };
-    });
-    ranked.sort(function (x, y) { return y.s - x.s; });
-    S.daily = ranked.slice(0, 3).map(function (x) { return x.d.id; });
+    if (!force && S.dailyDate === k && (S.daily || []).length >= 4) return;
+    S.daily = pickRecommend(6).map(function (d) { return d.id; });
     S.dailyDate = k;
     save();
   }
@@ -719,27 +721,21 @@
       return;
     }
 
-    var daily = S.daily.map(dish).filter(Boolean);
+    var daily = (S.daily || []).map(resolveDish).filter(Boolean);
     $('#view').innerHTML = topbarHTML(sub) +
-      '<section class="sec">' +
+      seasonPanelHTML() +
+      '<section class="sec rec-sec">' +
         '<div class="sec-head"><h2>今日推荐</h2>' +
           '<button class="ghost" data-act="reroll">换一批 ↻</button></div>' +
-        '<div class="hero-row">' + daily.map(heroCard).join('') + '</div>' +
+        '<div class="grid">' + daily.map(posterCard).join('') + '</div>' +
+        '<p class="rec-tip">从 ' + (LIB.length + S.dishes.length) + ' 道菜里按「最近没做 + 当季」挑的</p>' +
       '</section>' +
       '<button class="fridge-entry" data-act="open-finder">' +
         '<span class="fe-ico">🧭</span>' +
-        '<span class="fe-txt"><strong>找菜</strong>' +
-          '<em>看冰箱里有什么，或翻 ' + LIB.length + ' 道菜谱库</em></span>' +
+        '<span class="fe-txt"><strong>找菜 / 加菜</strong>' +
+          '<em>看冰箱里有什么、翻全部菜品、或自己加一道</em></span>' +
         '<span class="fe-arrow">›</span>' +
-      '</button>' +
-      '<section class="sec">' +
-        '<div class="sec-head"><h2>家的菜单</h2><span class="muted">精选 ' + S.dishes.length + ' 道</span></div>' +
-        '<div class="chips">' + CHIPS.map(function (c) {
-          return '<button class="chip' + (S.filter === c.k ? ' on' : '') +
-            '" data-act="filter" data-f="' + c.k + '">' + c.label + '</button>';
-        }).join('') + '</div>' +
-        '<div id="gridwrap">' + gridInner() + '</div>' +
-      '</section>';
+      '</button>';
   }
 
   function refreshGrid() {
@@ -942,22 +938,24 @@
 
   function libDishes(q, f) {
     var qq = (q || '').trim();
-    var out = [];
-    for (var i = 0; i < LIB.length; i++) {
-      var it = LIB[i];
-      var tools = it[4] || '';
-      if (f === 'easy' && it[2] !== '简单') continue;
-      if (f === 'normal' && it[2] !== '普通') continue;
-      if (f === 'hard' && it[2] !== '困难') continue;
-      if (f === 'pot' && tools.indexOf('锅') < 0) continue;
-      if (f === 'oven' && tools.indexOf('烤箱') < 0) continue;
-      if (f === 'air' && tools.indexOf('空气炸锅') < 0) continue;
-      if (f === 'rice' && tools.indexOf('电饭煲') < 0) continue;
-      if (qq && (it[0] + it[1].join('') + (it[3] || '') + tools).indexOf(qq) < 0) continue;
-      out.push(libToDish(it));
-    }
-    /* 简单先；同难度里按菜名哈希稳定打散，免得一打开全是白菜或全是一样菜 */
-    var RANK = { '简单': 0, '普通': 1, '困难': 2 };
+    var out = catalog().filter(function (d) {
+      var tools = d.tools || '';
+      var lv = d.level === '中等' ? '普通' : d.level;
+      if (f === 'easy' && lv !== '简单') return false;
+      if (f === 'normal' && lv !== '普通') return false;
+      if (f === 'hard' && lv !== '困难') return false;
+      if (f === 'pot' && tools.indexOf('锅') < 0) return false;
+      if (f === 'oven' && tools.indexOf('烤箱') < 0) return false;
+      if (f === 'air' && tools.indexOf('空气炸锅') < 0) return false;
+      if (f === 'rice' && tools.indexOf('电饭煲') < 0) return false;
+      if (qq) {
+        var hay = d.title + mainReq(d).join('') + (d.method || '') + tools;
+        if (hay.indexOf(qq) < 0) return false;
+      }
+      return true;
+    });
+    /* 简单先；同难度里按菜名哈希稳定打散，免得一打开全是白菜 */
+    var RANK = { '简单': 0, '普通': 1, '中等': 1, '困难': 2 };
     function hash(s) {
       var h = 0;
       for (var j = 0; j < s.length; j++) h = (h * 31 + s.charCodeAt(j)) >>> 0;
@@ -972,16 +970,20 @@
     return out;
   }
 
-  function libRow(d) {
+  /* 通用行：精选菜、菜谱库的菜、自己加的菜都用这一种 */
+  function dishRow(d) {
     var p = pal(d.pal);
-    /* 把「有什么」写出来 —— 光写难度和样数，看起来都是空的 */
-    var names = d.ing.map(function (x) { return x[0]; });
-    var shown = names.slice(0, 3).join('、') + (names.length > 3 ? ' 等' : '');
+    var mains = mainReq(d);
+    var shown = mains.slice(0, 3).join('、') + (mains.length > 3 ? ' 等' : '');
     var meta = [d.level, shown].filter(Boolean).join(' · ');
+    var badge = (d.steps && d.steps.length)
+      ? '<span class="fr-badge ok">有步骤</span>'
+      : (d.video ? '<span class="fr-badge num">视频</span>'
+                 : '<span class="fr-badge num">' + d.ing.length + ' 样</span>');
     return '<button class="fr-row" data-act="fridge-open" data-id="' + d.id + '">' +
       '<span class="fr-thumb" style="--a:' + p.a + ';--b:' + p.b + '">' + d.emoji + '</span>' +
       '<span class="fr-main"><strong>' + esc(d.title) + '</strong><em>' + esc(meta) + '</em></span>' +
-      '<span class="fr-badge num">' + d.ing.length + ' 样</span>' +
+      badge +
     '</button>';
   }
 
@@ -992,14 +994,178 @@
     var list = libDishes(q, 'all');
     if (!list.length) return '';
     return '<div class="fr-sec" style="margin-top:22px"><span>菜谱库里还有 ' + list.length + ' 道</span></div>' +
-      list.slice(0, 8).map(libRow).join('') +
+      list.slice(0, 8).map(dishRow).join('') +
       (list.length > 8
         ? '<p class="fr-more">看到「菜谱库」入口可以翻全部 ' + LIB.length + ' 道</p>'
         : '');
   }
 
 
-  /* ---------------- 找菜：冰箱反查 / 菜谱库，一个入口分两条路 ---------------- */
+  /* ---------------- 时令 ----------------
+   * 蔬菜名尽量对齐菜谱主料，个别不叫一个名字的走别名 */
+  var VEG_ALIAS = { '香菇': '菌菇', '油菜': '青菜', '毛豆': '青豆', '冬笋': '笋', '春笋': '笋' };
+
+  function currentSeason() {
+    var m = new Date().getMonth() + 1;
+    for (var k in window.SEASON) {
+      if (window.SEASON[k].months.indexOf(m) >= 0) return k;
+    }
+    return '春';
+  }
+  function seasonData() {
+    return (window.SEASON || {})[currentSeason()] || { veg: [], fruits: [] };
+  }
+  function vegKey(n) { return VEG_ALIAS[n] || n; }
+
+  var SEASON_EMOJI = {
+    '白菜': '🥬', '白萝卜': '🥕', '胡萝卜': '🥕', '菠菜': '🥬', '韭菜': '🌿',
+    '春笋': '🎋', '冬笋': '🎋', '荠菜': '🌿', '豌豆': '🌿', '莴笋': '🥬',
+    '油菜': '🥬', '芹菜': '🌿', '荷兰豆': '🌿', '茭白': '🌾', '黄瓜': '🥒',
+    '番茄': '🍅', '茄子': '🍆', '苦瓜': '🥒', '豆角': '🌿', '西葫芦': '🥒',
+    '空心菜': '🥬', '青椒': '🌶', '丝瓜': '🥒', '毛豆': '🌿', '南瓜': '🎃',
+    '莲藕': '🥔', '山药': '🍠', '芋头': '🍠', '板栗': '🌰', '冬瓜': '🥒',
+    '花菜': '🥦', '菌菇': '🍄', '香菇': '🍄', '大葱': '🧅', '土豆': '🥔',
+    '豆腐': '🍥', '青豆': '🌿',
+    '草莓': '🍓', '枇杷': '🍑', '菠萝': '🍍', '樱桃': '🍒', '西瓜': '🍉',
+    '桃子': '🍑', '葡萄': '🍇', '荔枝': '🍈', '芒果': '🥭', '梨': '🍐',
+    '柿子': '🍊', '石榴': '🍎', '苹果': '🍎', '柚子': '🍊', '橘子': '🍊',
+    '橙子': '🍊', '甘蔗': '🎋', '猕猴桃': '🥝'
+  };
+  function seasonEmoji(n) { return SEASON_EMOJI[n] || '🥬'; }
+
+  /* ---------------- 统一菜品目录 ----------------
+   * 精选菜（有分步做法）+ 菜谱库（有视频）+ 自己加的菜，合成一份。
+   * 精选菜的「做过几次 / 上次」在 data.js 里；其余的默认没做过。 */
+  function catalog() {
+    var out = [];
+    S.dishes.forEach(function (d) { d.source = 'seed'; out.push(d); });
+    LIB.forEach(function (it) { var d = libToDish(it); if (d) { d.source = 'lib'; out.push(d); } });
+    (S.custom || []).forEach(function (c) { c.source = 'user'; out.push(c); });
+    return out;
+  }
+
+  /* 时令蔬菜在菜里的加权 */
+  function hitSeason(d) {
+    var veg = seasonData().veg.map(vegKey);
+    return mainReq(d).some(function (m) { return veg.indexOf(m) >= 0; });
+  }
+
+  /* 用某样蔬菜能做的菜 */
+  function useVeg(veg) {
+    var key = vegKey(veg);
+    return catalog().filter(function (d) {
+      return mainReq(d).some(function (m) {
+        return m === key || m.indexOf(key) >= 0 || key.indexOf(m) >= 0;
+      });
+    });
+  }
+
+  /* 按权重随机抽，不重复 */
+  function sample(pool, k) {
+    var arr = pool.slice(), out = [];
+    while (out.length < k && arr.length) {
+      var total = 0;
+      arr.forEach(function (x) { total += x.w; });
+      var r = Math.random() * total, i = 0;
+      for (; i < arr.length - 1; i++) { r -= arr[i].w; if (r <= 0) break; }
+      out.push(arr[i].d);
+      arr.splice(i, 1);
+    }
+    return out;
+  }
+
+  /* 今日推荐：6 道 = 自家菜单挑 2 + 全库挑 4，时令蔬菜加权 */
+  function pickRecommend(n) {
+    function weight(d) {
+      var dd = d.last ? (Date.now() - d.last) / DAY : 45;
+      var s;
+      if (!d.cooked) s = 1.3;                       // 没做过 → 新鲜感
+      else s = 0.35 + Math.min(dd, 45) / 45;        // 越久没做越靠前
+      if (d.cooked && dd < 3) s *= 0.2;             // 刚做过 → 压下去
+      if (hitSeason(d)) s *= 1.8;                   // 时令的菜加权
+      return s;
+    }
+    var mine = S.dishes.map(function (d) { return { d: d, w: weight(d) }; });
+    var all = catalog().map(function (d) { return { d: d, w: weight(d) }; });
+
+    var out = sample(mine, 2);
+    var used = {};
+    out.forEach(function (d) { used[d.id] = 1; });
+    out = out.concat(sample(all.filter(function (x) { return !used[x.d.id]; }), n - out.length));
+    return out;
+  }
+
+  /* 时令面板只显示「真能搜出菜」的蔬菜，点进去不会是空的 */
+  var _shelfCache = {};
+  function shelfVeg() {
+    var k = currentSeason();
+    if (_shelfCache.season === k && _shelfCache.list) return _shelfCache.list;
+    var list = (seasonData().veg || []).filter(function (v) { return useVeg(v).length > 0; });
+    _shelfCache = { season: k, list: list };
+    return list;
+  }
+
+  /* ---------------- 时令面板 ---------------- */
+  function seasonPanelHTML() {
+    var m = new Date().getMonth() + 1;
+    var sd = seasonData();
+    return '<section class="season-card">' +
+      '<div class="season-head">' +
+        '<strong>' + m + ' 月 · ' + currentSeason() + '令</strong>' +
+        '<span>当季的菜和果</span>' +
+      '</div>' +
+      '<div class="season-row">' + shelfVeg().map(function (v) {
+        return '<button class="season-chip" data-act="season-veg" data-veg="' + esc(v) + '">' +
+          '<i>' + seasonEmoji(v) + '</i>' + esc(v) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="season-row season-fruits">' + sd.fruits.map(function (f) {
+        return '<button class="season-fruit" data-act="season-fruit" data-fruit="' + esc(f) + '">' +
+          '<i>' + seasonEmoji(f) + '</i>' + esc(f) + '</button>';
+      }).join('') + '</div>' +
+    '</section>';
+  }
+
+  /* 点蔬菜：能做什么菜 */
+  function openVeg(veg) {
+    var list = useVeg(veg);
+    var body = list.length
+      ? list.slice(0, 40).map(dishRow).join('') +
+        (list.length > 40 ? '<p class="fr-more">还有 ' + (list.length - 40) + ' 道</p>' : '')
+      : emptyHTML('还没有用到它的菜', '菜谱库里暂时没有，你可以自己加一道');
+    $('#layer').innerHTML =
+      '<div class="scrim" data-act="close-layer"></div>' +
+      '<article class="sheet fr-sheet">' +
+        '<div class="fr-head">' +
+          '<div class="fr-title"><strong>' + seasonEmoji(veg) + ' ' + esc(veg) + '</strong>' +
+            '<span>现在正是时候 · 能做的 ' + list.length + ' 道菜</span></div>' +
+          '<button class="icon-btn" data-act="close-layer" aria-label="关闭">' + IC.close + '</button>' +
+        '</div>' +
+        '<div class="fr-body">' + body + '</div>' +
+      '</article>';
+    document.body.classList.add('lock');
+  }
+
+  /* 点水果：一段简介 */
+  function openFruit(fruit) {
+    var info = (window.FRUIT_INFO || {})[fruit] || '这个季节吃它正合适。';
+    $('#layer').innerHTML =
+      '<div class="scrim" data-act="close-layer"></div>' +
+      '<article class="sheet fr-sheet">' +
+        '<div class="fr-head">' +
+          '<div class="fr-title"><strong>' + seasonEmoji(fruit) + ' ' + esc(fruit) + '</strong>' +
+            '<span>' + currentSeason() + '令水果</span></div>' +
+          '<button class="icon-btn" data-act="close-layer" aria-label="关闭">' + IC.close + '</button>' +
+        '</div>' +
+        '<div class="fruit-body">' +
+          '<div class="fruit-big">' + seasonEmoji(fruit) + '</div>' +
+          '<p>' + esc(info) + '</p>' +
+        '</div>' +
+      '</article>';
+    document.body.classList.add('lock');
+  }
+
+
+  /* ---------------- 找菜：冰箱反查 / 菜谱库 / 自己加菜 ---------------- */
   function openFinder() {
     $('#layer').innerHTML =
       '<div class="scrim" data-act="close-layer"></div>' +
@@ -1022,19 +1188,125 @@
               '<em>家常菜大全，每道都有做法视频</em></span>' +
             '<span class="fe-arrow">›</span>' +
           '</button>' +
+          '<button class="fr-row finder-row" data-act="open-add">' +
+            '<span class="fr-thumb" style="--a:#FBE3DC;--b:#F3C4B8">✍️</span>' +
+            '<span class="fr-main"><strong>自己加一道菜</strong>' +
+              '<em>填主料和步骤，存进云端全家可见</em></span>' +
+            '<span class="fe-arrow">›</span>' +
+          '</button>' +
         '</div>' +
       '</article>';
     document.body.classList.add('lock');
   }
 
-  /* ---------------- 菜谱库：一屏浏览 653 道 ---------------- */
+  /* ---------------- 手动加菜 ---------------- */
+  function openAddDish() {
+    $('#layer').innerHTML =
+      '<div class="scrim" data-act="close-layer"></div>' +
+      '<article class="sheet">' +
+        '<div class="fr-head">' +
+          '<div class="fr-title"><strong>加一道菜</strong>' +
+            '<span>先填必须的，图片和视频以后再说</span></div>' +
+          '<button class="icon-btn" data-act="close-layer" aria-label="关闭">' + IC.close + '</button>' +
+        '</div>' +
+        '<div class="add-form">' +
+          '<label class="af-label">菜名</label>' +
+          '<input id="nd-title" type="text" placeholder="比如 番茄牛腩煲" maxlength="16">' +
+          '<label class="af-label">主料，一行一样，可带用量</label>' +
+          '<textarea id="nd-ing" rows="4" placeholder="番茄 3个&#10;牛腩 400克&#10;洋葱 半个"></textarea>' +
+          '<label class="af-label">做法，一行一步</label>' +
+          '<textarea id="nd-steps" rows="5" placeholder="牛腩切块焯水&#10;番茄炒出沙&#10;加水炖 70 分钟"></textarea>' +
+          '<div class="af-row">' +
+            '<div><label class="af-label">时长</label>' +
+              '<input id="nd-time" type="number" min="5" max="300" value="30"></div>' +
+            '<div><label class="af-label">难度</label>' +
+              '<select id="nd-level"><option>简单</option><option>普通</option><option>困难</option></select></div>' +
+            '<div><label class="af-label">辣度</label>' +
+              '<select id="nd-spice"><option value="0">不辣</option><option value="1">微辣</option>' +
+              '<option value="2">中辣</option><option value="3">特辣</option></select></div>' +
+          '</div>' +
+          '<label class="af-label">忌口标记（有人不能吃就勾上）</label>' +
+          '<div class="tag-picks" id="nd-tags">' + AVOID_TAGS.map(function (t) {
+            return '<button class="tag-pick" data-act="pick-tag" data-t="' + t + '">' + t + '</button>';
+          }).join('') + '</div>' +
+          '<div class="sheet-actions" style="margin-top:18px">' +
+            '<button class="line" data-act="close-layer">取消</button>' +
+            '<button class="primary" data-act="save-dish">保存</button>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    document.body.classList.add('lock');
+  }
+
+  function saveDish() {
+    var titleEl = $('#nd-title');
+    var title = (titleEl && titleEl.value || '').trim();
+    if (!title) { toast('先写个菜名'); if (titleEl) titleEl.focus(); return; }
+
+    var ingLines = ($('#nd-ing') ? $('#nd-ing').value : '').split('\n')
+      .map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!ingLines.length) { toast('至少写一样主料'); return; }
+
+    var stepLines = ($('#nd-steps') ? $('#nd-steps').value : '').split('\n')
+      .map(function (s) { return s.trim(); }).filter(Boolean);
+
+    var ing = ingLines.map(function (line) {
+      var m = line.match(/^(.+?)\s+([\d.]+.*)$/);
+      return m ? [m[1].trim(), m[2].trim()] : [line, '适量'];
+    });
+
+    var time = parseInt($('#nd-time') ? $('#nd-time').value : '30', 10) || 30;
+    var level = $('#nd-level') ? $('#nd-level').value : '简单';
+    var spice = parseInt($('#nd-spice') ? $('#nd-spice').value : '0', 10) || 0;
+    var allergens = $$('#nd-tags .tag-pick.on').map(function (b) { return b.dataset.t; });
+
+    var first = ing[0][0];
+    var emoji = '🍲';
+    for (var i = 0; i < ing.length; i++) {
+      if (LIB_EMOJI[MAIN_MAP[ing[i][0]] || ing[i][0]]) {
+        emoji = LIB_EMOJI[MAIN_MAP[ing[i][0]] || ing[i][0]];
+        break;
+      }
+    }
+
+    S.custom = S.custom || [];
+    S.custom.push({
+      id: 'u' + uid(),
+      title: title,
+      sub: '自己加的 · ' + ing.length + ' 样料',
+      emoji: emoji,
+      pal: PAL_KEYS[(S.custom.length + title.length) % PAL_KEYS.length],
+      tags: ['自制'],
+      time: time, level: level, serves: 2, spice: spice,
+      allergens: allergens,
+      ing: ing,
+      steps: stepLines,
+      video: '',
+      cooked: 0, last: null,
+      source: 'user'
+    });
+    save();
+    closeLayer();
+    render();
+    toast('加好了，全家都能看到');
+  }
+
+  function deleteCustom(id) {
+    S.custom = (S.custom || []).filter(function (c) { return c.id !== id; });
+    save();
+    closeLayer();
+    render();
+    toast('删掉了');
+  }
+
+  /* ---------------- 菜谱库：一屏浏览全部菜品 ---------------- */
   function libSheetBody(q, f) {
     var list = libDishes(q, f);
     if (!list.length) {
       return emptyHTML('没有符合条件的菜', '换个词试试，或者把筛选改回「全部」');
     }
     var CAP = 60;
-    var html = list.slice(0, CAP).map(libRow).join('');
+    var html = list.slice(0, CAP).map(dishRow).join('');
     if (list.length > CAP) {
       html += '<p class="fr-more">还有 ' + (list.length - CAP) + ' 道，用上面的搜索框或筛选缩小范围</p>';
     }
@@ -1048,7 +1320,7 @@
       '<article class="sheet fr-sheet">' +
         '<div class="fr-head">' +
           '<div class="fr-title"><strong>菜谱库</strong>' +
-            '<span>' + LIB.length + ' 道家常菜，每道都带做法视频</span></div>' +
+            '<span>共 ' + (LIB.length + S.dishes.length + (S.custom || []).length) + ' 道，自己加的也在里面</span></div>' +
           '<button class="icon-btn" data-act="close-layer" aria-label="关闭">' + IC.close + '</button>' +
         '</div>' +
         '<div class="lib-bar">' +
@@ -1259,9 +1531,12 @@
           (d.fromLib
             ? '<p class="lib-credit">来自菜谱库 YunYouJun/cook（MIT），共 ' + LIB.length + ' 道菜</p>'
             : '<div class="foot">' +
-                '<div><strong>家人足迹</strong><p>做过 ' + d.cooked + ' 次 · 上次 ' + ago(d.last) + '</p></div>' +
-                '<button class="ghost" data-act="start-cook" data-dish="' + d.id + '">进入做菜模式 ›</button>' +
-              '</div>') +
+                '<div><strong>家人足迹</strong><p>做过 ' + (d.cooked || 0) + ' 次 · 上次 ' + ago(d.last) + '</p></div>' +
+                (d.steps.length ? '<button class="ghost" data-act="start-cook" data-dish="' + d.id + '">进入做菜模式 ›</button>' : '') +
+              '</div>' +
+              (d.source === 'user'
+                ? '<button class="danger-link" data-act="del-custom" data-dish="' + d.id + '">删除这道菜</button>'
+                : '')) +
         '</div>' +
       '</article>' +
       '<div class="sheet-cta">' +
@@ -1427,6 +1702,24 @@
     switch (act) {
       case 'open-finder':
         openFinder();
+        break;
+      case 'open-add':
+        openAddDish();
+        break;
+      case 'save-dish':
+        saveDish();
+        break;
+      case 'pick-tag':
+        el.classList.toggle('on');
+        break;
+      case 'del-custom':
+        if (confirm('删掉这道菜？全家都看不到它了')) deleteCustom(el.dataset.dish);
+        break;
+      case 'season-veg':
+        openVeg(el.dataset.veg);
+        break;
+      case 'season-fruit':
+        openFruit(el.dataset.fruit);
         break;
       case 'open-fridge':
         openFridge();
@@ -1732,6 +2025,11 @@
     mainReq: mainReq,
     fridge: fridgeMatch,
     groups: function () { return FRIDGE_GROUPS; },
-    lib: function () { return LIB; }
+    lib: function () { return LIB; },
+    catalog: catalog,
+    recommend: pickRecommend,
+    useVeg: useVeg,
+    season: function () { return { key: currentSeason(), data: seasonData(), shelf: shelfVeg() }; },
+    hitSeason: hitSeason
   };
 })();
