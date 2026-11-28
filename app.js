@@ -59,26 +59,32 @@
     alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.3 20.8 19.4H3.2L12 4.3z"/><path d="M12 10v4.1M12 16.9v.7"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.6 4.2 4.2L19 7.2"/></svg>',
     clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.8v4.4l2.9 1.7"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="5.2" width="16.8" height="14.6" rx="3"/><path d="M8.2 3.4v3.4M15.8 3.4v3.4M3.6 10.2h16.8"/><circle cx="12" cy="14.8" r="1.2" fill="currentColor" stroke="none"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="m6.8 6.8 10.4 10.4M17.2 6.8 6.8 17.2"/></svg>'
   };
 
-  /* 猫厨师 —— 全站唯一吉祥物，只出现在 logo / 空态 / 说明卡 */
+  /* 猫厨师 —— 美短（银灰虎斑）戴厨师帽，全站唯一吉祥物 */
   var MASCOT =
     '<svg viewBox="0 0 64 64" aria-hidden="true">' +
-      '<path d="M15 27.5 12.8 13.4 24.2 19.6" fill="#F9CDAF" stroke="#3A312A" stroke-width="2.3" stroke-linejoin="round"/>' +
-      '<path d="M49 27.5 51.2 13.4 39.8 19.6" fill="#F9CDAF" stroke="#3A312A" stroke-width="2.3" stroke-linejoin="round"/>' +
-      '<ellipse cx="32" cy="36.5" rx="19.6" ry="17" fill="#FFE3CC" stroke="#3A312A" stroke-width="2.3"/>' +
-      '<circle cx="24.6" cy="35.4" r="2.1" fill="#3A312A"/>' +
-      '<circle cx="39.4" cy="35.4" r="2.1" fill="#3A312A"/>' +
-      '<ellipse cx="19.2" cy="41.2" rx="3.9" ry="2.5" fill="#F7A99B" opacity=".72"/>' +
-      '<ellipse cx="44.8" cy="41.2" rx="3.9" ry="2.5" fill="#F7A99B" opacity=".72"/>' +
-      '<path d="M32 38.8v2.4" stroke="#3A312A" stroke-width="1.7" stroke-linecap="round"/>' +
-      '<path d="M29.8 42.4c1.4 1.7 3 1.7 4.4 0" stroke="#3A312A" stroke-width="1.7" stroke-linecap="round" fill="none"/>' +
-      '<g stroke="#3A312A" stroke-width="1.9" fill="#FFFCF4">' +
-        '<rect x="23.2" y="12.8" width="17.6" height="6.6" rx="2.8"/>' +
-        '<circle cx="25.4" cy="10" r="4.4"/>' +
-        '<circle cx="32" cy="8.6" r="4.8"/>' +
-        '<circle cx="38.6" cy="10" r="4.4"/>' +
+      '<path d="M15 27 12.8 12.6 24 18.6" fill="#DCDCDA" stroke="#3A312A" stroke-width="2.3" stroke-linejoin="round"/>' +
+      '<path d="M49 27 51.2 12.6 40 18.6" fill="#DCDCDA" stroke="#3A312A" stroke-width="2.3" stroke-linejoin="round"/>' +
+      '<path d="M16.8 24.2 15.4 16.8 21.4 19.8z" fill="#F0C0C4"/>' +
+      '<path d="M47.2 24.2 48.6 16.8 42.6 19.8z" fill="#F0C0C4"/>' +
+      '<ellipse cx="32" cy="36.5" rx="19.2" ry="16.6" fill="#E2E2E0" stroke="#3A312A" stroke-width="2.3"/>' +
+      '<path d="M26.6 24.4v5M32 22.8v6.6M37.4 24.4v5" stroke="#A2A29F" stroke-width="2" stroke-linecap="round"/>' +
+      '<path d="M15.6 34.2h4.6M14.8 38.8h4.2M48.4 34.2h-4.6M49.2 38.8h-4.2" stroke="#A2A29F" stroke-width="1.7" stroke-linecap="round"/>' +
+      '<circle cx="25.4" cy="35.6" r="3.2" fill="#3A312A"/>' +
+      '<circle cx="38.6" cy="35.6" r="3.2" fill="#3A312A"/>' +
+      '<circle cx="26.5" cy="34.5" r="1" fill="#FFFFFF"/>' +
+      '<circle cx="39.7" cy="34.5" r="1" fill="#FFFFFF"/>' +
+      '<path d="M30.9 39.3h2.2l-1.1 1.5z" fill="#E79AA0"/>' +
+      '<path d="M32 40.8v1.2" stroke="#3A312A" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<path d="M32 42c-.9 1.2-2.1 1.2-3 0M32 42c.9 1.2 2.1 1.2 3 0" stroke="#3A312A" stroke-width="1.4" stroke-linecap="round" fill="none"/>' +
+      '<g stroke="#3A312A" stroke-width="1.9" fill="#FFFDF8">' +
+        '<rect x="23.2" y="12.4" width="17.6" height="6.4" rx="2.8"/>' +
+        '<circle cx="25.4" cy="9.6" r="4.4"/>' +
+        '<circle cx="32" cy="8.2" r="4.8"/>' +
+        '<circle cx="38.6" cy="9.6" r="4.4"/>' +
       '</g>' +
     '</svg>';
 
@@ -552,6 +558,43 @@
     render();
   }
 
+  /* 许愿：放进愿望清单（可取消） */
+  function toggleWish(id) {
+    var i = -1;
+    for (var k = 0; k < S.wishes.length; k++) {
+      if (S.wishes[k].dish === id && S.wishes[k].by === S.me) { i = k; break; }
+    }
+    if (i >= 0) {
+      S.wishes.splice(i, 1);
+      save();
+      toast('从愿望清单拿掉了');
+      return false;
+    }
+    S.wishes.push({ id: 'w' + uid(), dish: id, by: S.me, at: now() });
+    save();
+    toast('放进愿望清单了，等有空再做');
+    return true;
+  }
+
+  /* 待做单：删除 / 放回愿望清单 */
+  function dropOrder(orderId, toWish) {
+    var idx = -1, o = null;
+    for (var i = 0; i < S.orders.length; i++) {
+      if (S.orders[i].id === orderId) { idx = i; o = S.orders[i]; break; }
+    }
+    if (idx < 0) return;
+    S.orders.splice(idx, 1);
+    if (toWish) {
+      var already = S.wishes.some(function (w) { return w.dish === o.dish; });
+      if (!already) {
+        S.wishes.push({ id: 'w' + uid(), dish: o.dish, by: o.by, at: now() });
+      }
+    }
+    save();
+    render();
+    toast(toWish ? '已放回愿望清单' : '删掉了');
+  }
+
   function markDone(id) {
     var d = resolveDish(id);
     if (!d) return;
@@ -724,6 +767,7 @@
 
     var daily = (S.daily || []).map(resolveDish).filter(Boolean);
     $('#view').innerHTML = topbarHTML(sub) +
+      daylineHTML() +
       seasonPanelHTML() +
       '<section class="sec rec-sec">' +
         '<div class="sec-head"><h2>今日推荐</h2>' +
@@ -737,6 +781,7 @@
           '<em>看冰箱里有什么、翻全部菜品、或自己加一道</em></span>' +
         '<span class="fe-arrow">›</span>' +
       '</button>';
+    tickClock();
   }
 
   function refreshGrid() {
@@ -752,16 +797,37 @@
     if (!d) return '';
     var p = pal(d.pal);
     var m = member(o.by);
-    return '<div class="row" data-dish="' + d.id + '">' +
-      '<div class="row-thumb" style="--a:' + p.a + ';--b:' + p.b + '">' + d.emoji + '</div>' +
-      '<div class="row-main">' +
-        '<strong>' + esc(d.title) + '</strong>' +
-        '<span>' + esc(m ? m.emoji + ' ' + m.name : '家人') + ' 点的 · ' + hAgo(o.at) + '</span>' +
+    return '<div class="order-wrap">' +
+      '<div class="order-actions">' +
+        '<button class="act-wish" data-act="order-wish" data-id="' + o.id + '">放回愿望</button>' +
+        '<button class="act-del" data-act="order-del" data-id="' + o.id + '">删除</button>' +
       '</div>' +
-      '<div class="row-act">' +
-        '<button class="pill solid" data-act="start-cook" data-dish="' + d.id + '">开做</button>' +
+      '<div class="row order-row" data-dish="' + d.id + '">' +
+        '<div class="row-thumb" style="--a:' + p.a + ';--b:' + p.b + '">' + d.emoji + '</div>' +
+        '<div class="row-main">' +
+          '<strong>' + esc(d.title) + '</strong>' +
+          '<span>' + esc(m ? m.emoji + ' ' + m.name : '家人') + ' 点的 · ' + hAgo(o.at) + '</span>' +
+        '</div>' +
+        '<div class="row-act">' +
+          '<button class="pill solid" data-act="start-cook" data-dish="' + d.id + '">开做</button>' +
+          '<button class="order-more" data-act="order-more" aria-label="更多">⋯</button>' +
+        '</div>' +
       '</div>' +
     '</div>';
+  }
+
+  /* 全家收藏的菜 */
+  function favList() {
+    var map = {}, out = [];
+    S.members.forEach(function (m) {
+      (m.favs || []).forEach(function (id) {
+        var d = resolveDish(id);
+        if (!d) return;
+        if (!map[id]) { map[id] = { d: d, who: [] }; out.push(map[id]); }
+        map[id].who.push(m);
+      });
+    });
+    return out;
   }
 
   function wishRow(w) {
@@ -797,12 +863,14 @@
     var done = S.orders.filter(function (o) { return o.status === 'done'; })
       .sort(function (a, b) { return (b.doneAt || b.at) - (a.doneAt || a.at); }).slice(0, 4);
     var wishes = S.wishes.slice().sort(function (a, b) { return b.at - a.at; });
+    var favs = favList();
 
     $('#view').innerHTML = topbarHTML('点菜的人躺着，做饭的人站着') +
       '<section class="sec">' +
         '<div class="sec-head"><h2>待做</h2><span class="muted">' + open.length + ' 单</span></div>' +
         (open.length
-          ? '<div class="list">' + open.map(orderRow).join('') + '</div>'
+          ? '<div class="list">' + open.map(orderRow).join('') + '</div>' +
+            '<p class="swipe-tip">← 左滑一行可以「放回愿望」或直接删除</p>'
           : emptyHTML('还没人点菜', '去菜单挑一道，点「我想吃这道」就会出现一单')) +
       '</section>' +
       '<section class="sec">' +
@@ -813,6 +881,21 @@
         '</div>' +
         (wishes.length ? '<div class="list">' + wishes.map(wishRow).join('') + '</div>'
                        : emptyHTML('愿望清单是空的', '想吃的新菜先记这里，不占今天的胃')) +
+      '</section>' +
+      '<section class="sec">' +
+        '<div class="sec-head"><h2>大家的收藏</h2>' +
+          '<span class="muted">' + favs.length + ' 道</span></div>' +
+        (favs.length
+          ? favs.map(function (f) {
+              var p = pal(f.d.pal);
+              return '<button class="fav-row" data-act="fridge-open" data-id="' + f.d.id + '">' +
+                '<span class="row-thumb" style="--a:' + p.a + ';--b:' + p.b + '">' + f.d.emoji + '</span>' +
+                '<span class="row-main"><strong>' + esc(f.d.title) + '</strong>' +
+                  '<span>' + esc(f.who.map(function (m) { return m.name; }).join('、')) + ' 收藏</span></span>' +
+                '<span class="fav-who">' + f.who.map(function (m) { return m.emoji; }).join('') + '</span>' +
+              '</button>';
+            }).join('')
+          : emptyHTML('还没有人收藏', '点开一道菜，右下角点心形就收藏了')) +
       '</section>' +
       (done.length ? '<section class="sec">' +
         '<div class="sec-head"><h2>最近做过</h2><span class="muted">' + done.length + ' 道</span></div>' +
@@ -1245,6 +1328,38 @@
     return list;
   }
 
+  /* ---------------- 日历 + 时钟 ---------------- */
+  var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function daylineHTML() {
+    var d = new Date();
+    return '<div class="dayline">' +
+      '<span class="dl-date">' + IC.cal +
+        '<b>' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日</b>' +
+        '<em>' + WEEK[d.getDay()] + '</em></span>' +
+      '<span class="dl-clock">' +
+        '<svg class="dl-mini" viewBox="0 0 24 24">' +
+          '<circle cx="12" cy="12" r="9.2" fill="#FFFDF8" stroke="currentColor" stroke-width="1.7"/>' +
+          '<line id="clk-h" x1="12" y1="12" x2="12" y2="7.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
+          '<line id="clk-m" x1="12" y1="12" x2="12" y2="5.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>' +
+          '<circle cx="12" cy="12" r="1.1" fill="currentColor"/>' +
+        '</svg>' +
+        '<b id="dl-time">' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + '</b>' +
+      '</span>' +
+    '</div>';
+  }
+
+  function tickClock() {
+    var d = new Date();
+    var t = $('#dl-time');
+    if (t) t.textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    var hh = document.getElementById('clk-h');
+    var mm = document.getElementById('clk-m');
+    if (hh) hh.style.transform = 'rotate(' + ((d.getHours() % 12) * 30 + d.getMinutes() * 0.5) + 'deg)';
+    if (mm) mm.style.transform = 'rotate(' + (d.getMinutes() * 6) + 'deg)';
+  }
+
   /* ---------------- 时令面板 ---------------- */
   function seasonPanelHTML() {
     var m = new Date().getMonth() + 1;
@@ -1608,6 +1723,7 @@
     var warn = warnings(d);
     var faved = isFav(id);
     var ordered = S.orders.some(function (o) { return o.dish === id && o.status === 'open'; });
+    var wished = S.wishes.some(function (w) { return w.dish === id && w.by === S.me; });
 
     var steps = d.steps.map(function (st, i) {
       var tx = typeof st === 'string' ? st : st.t;
@@ -1683,7 +1799,9 @@
       '</article>' +
       '<div class="sheet-cta">' +
         '<button class="ghost-btn' + (faved ? ' faved' : '') + '" data-act="fav" data-dish="' + d.id + '">' +
-          (faved ? '♥ 已收藏' : '♡ 收藏') + '</button>' +
+          (faved ? '♥' : '♡') + '</button>' +
+        '<button class="ghost-btn' + (wished ? ' wished' : '') + '" data-act="wish" data-dish="' + d.id + '">' +
+          (wished ? '已许愿' : '许愿') + '</button>' +
         '<button class="primary" data-act="want" data-dish="' + d.id + '">' +
           (ordered ? '已在待做里' : '我想吃这道') + '</button>' +
       '</div>';
@@ -1862,6 +1980,21 @@
         break;
       case 'season-fruit':
         openFruit(el.dataset.fruit);
+        break;
+      case 'order-more':
+        var wrap = el.closest('.order-wrap');
+        if (wrap) wrap.classList.toggle('open');
+        break;
+      case 'order-del':
+        if (confirm('删掉这一单？采购清单里的食材也会跟着去掉')) dropOrder(el.dataset.id, false);
+        break;
+      case 'order-wish':
+        dropOrder(el.dataset.id, true);
+        break;
+      case 'wish':
+        toggleWish(el.dataset.dish);
+        closeLayer();
+        render();
         break;
       case 'pick-img':
         openImgPicker(el.dataset.dish);
@@ -2089,9 +2222,48 @@
     ta.remove();
   }
 
+  /* ---------------- 左滑删除 ----------------
+   * 手机上按住一行往左拖，露出「放回愿望 / 删除」；也提供 ⋯ 按钮兜底 */
+  var swipeEl = null, swipeX = 0, swipeY = 0, swipeDX = 0, swipeLock = false;
+
+  document.addEventListener('touchstart', function (e) {
+    var w = e.target.closest && e.target.closest('.order-wrap');
+    if (!w || !e.touches || !e.touches[0]) return;
+    swipeEl = w; swipeX = e.touches[0].clientX; swipeY = e.touches[0].clientY;
+    swipeDX = 0; swipeLock = false;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', function (e) {
+    if (!swipeEl || !e.touches || !e.touches[0]) return;
+    var x = e.touches[0].clientX, y = e.touches[0].clientY;
+    var dx = x - swipeX, dy = y - swipeY;
+    if (!swipeLock) {
+      if (Math.abs(dy) > Math.abs(dx)) { swipeEl = null; return; }  // 竖着滑，交给页面滚动
+      swipeLock = true;
+    }
+    swipeDX = dx;
+    var row = swipeEl.querySelector('.row');
+    if (row) {
+      row.style.transition = 'none';
+      row.style.transform = 'translateX(' + Math.max(-156, Math.min(0, dx)) + 'px)';
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchend', function () {
+    if (!swipeEl) return;
+    var w = swipeEl, row = w.querySelector('.row');
+    if (row) { row.style.transition = ''; row.style.transform = ''; }
+    if (swipeDX < -45) w.classList.add('open');
+    else if (swipeDX > 45) w.classList.remove('open');
+    swipeEl = null;
+  }, { passive: true });
+
   document.addEventListener('click', function (e) {
     var actEl = e.target.closest('[data-act]');
     if (actEl) { handleAct(actEl.dataset.act, actEl); return; }
+    /* 左滑露出来了，点别处先收起，别误触进详情 */
+    var openWrap = e.target.closest('.order-wrap.open');
+    if (openWrap) { openWrap.classList.remove('open'); return; }
     var dishEl = e.target.closest('[data-dish]');
     if (dishEl) { openDish(dishEl.dataset.dish); return; }
     var memEl = e.target.closest('[data-member]');
@@ -2136,6 +2308,7 @@
   S = load();
   if (['home', 'want', 'cart', 'us'].indexOf(S.tab) < 0) S.tab = 'home';
   render();
+  setInterval(tickClock, 20000);
 
   /* 深链：#dish-d2 直达菜品 / #cook-d2 直接开做 / #tab-cart 直达某个 tab */
   (function deepLink() {
@@ -2208,6 +2381,9 @@
     recommend: pickRecommend,
     useVeg: useVeg,
     season: function () { return { key: currentSeason(), data: seasonData(), shelf: shelfVeg() }; },
-    hitSeason: hitSeason
+    hitSeason: hitSeason,
+    wish: toggleWish,
+    dropOrder: dropOrder,
+    favList: favList
   };
 })();

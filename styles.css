@@ -462,6 +462,39 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
   text-align: center;
 }
 
+/* ---------- 日历 + 时钟 ---------- */
+.dayline {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px;
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 9px 13px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 10px rgba(120, 96, 72, .05);
+}
+.dl-date {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--ink-2);
+}
+.dl-date svg { width: 15px; height: 15px; color: #A98A6C; }
+.dl-date b { font-size: 13px; font-weight: 800; letter-spacing: -.01em; }
+.dl-date em {
+  font-style: normal;
+  font-size: 10.5px; font-weight: 700; color: #A98A6C;
+  background: #FBF1E5; border-radius: 5px; padding: 2px 6px;
+}
+.dl-clock {
+  display: inline-flex; align-items: center; gap: 5px;
+  color: var(--ink-2);
+}
+.dl-mini { width: 19px; height: 19px; color: #A98A6C; }
+.dl-mini line { transform-origin: 12px 12px; transition: transform .4s ease; }
+.dl-clock b {
+  font-size: 13px; font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+}
+
 /* ---------- 时令面板 ---------- */
 .season-card {
   background: linear-gradient(150deg, #FFF6E9, #FDECE0);
@@ -616,6 +649,62 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
   padding: 11px 12px;
   font: inherit; font-size: 15px;
   outline: 0;
+}
+
+/* ---------- 待做：左滑出操作 ---------- */
+.order-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  margin-bottom: 10px;
+}
+.order-wrap .row { margin-bottom: 0; transition: transform .18s ease; position: relative; z-index: 1; }
+.order-wrap.open .row { transform: translateX(-156px); }
+.order-actions {
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  display: flex;
+  z-index: 0;
+}
+.order-actions button {
+  width: 78px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 2px;
+  font-size: 11px; font-weight: 800;
+  color: #fff;
+}
+.order-actions .act-wish { background: #E9C36A; }
+.order-actions .act-del { background: #D9534F; }
+.order-actions button:active { filter: brightness(.94); }
+.order-more {
+  width: 26px; height: 26px;
+  flex: 0 0 26px;
+  border-radius: 8px;
+  background: #F5F0E6;
+  color: #A79C90;
+  font-size: 14px; line-height: 1;
+  display: grid; place-items: center;
+}
+.swipe-tip {
+  font-size: 10.5px; color: #B3A796;
+  margin: -4px 0 10px 2px;
+}
+
+/* ---------- 收藏区 ---------- */
+.fav-row {
+  display: flex; align-items: center; gap: 11px;
+  width: 100%; text-align: left;
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 11px 12px;
+  margin-bottom: 8px;
+  box-shadow: var(--shadow);
+}
+.fav-row:active { transform: scale(.99); }
+.fav-who {
+  display: flex; gap: 3px; flex: 0 0 auto;
+  font-size: 13px;
 }
 
 /* ---------- 空态 ---------- */
@@ -1015,6 +1104,7 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
   color: var(--ink-2);
 }
 .sheet-cta .ghost-btn.faved { color: var(--accent); border-color: #F3D3CB; background: #FDF2EF; }
+.sheet-cta .ghost-btn.wished { color: #8A6B33; border-color: #EFDDB4; background: #FDF6E6; }
 .sheet-cta .primary { flex: 1; }
 
 /* ---------- 成员编辑 ---------- */
