@@ -88,7 +88,18 @@
       '</g>' +
     '</svg>';
 
-  var AVATARS = ['🐼', '🐰', '🐻', '🦊', '🐱', '🐶', '🐷', '🐹', '🐨', '🐯', '🐸', '🐔'];
+/* 头像：十二生肖 + 可爱动物 + 搞怪/角色 + 长辈
+     （奥特曼、动感超人这类没有对应 emoji，见对话里的说明） */
+  var AVATARS = [
+    /* 十二生肖 */
+    '🐭', '🐮', '🐯', '🐰', '🐲', '🐍', '🐴', '🐑', '🐵', '🐔', '🐶', '🐷',
+    /* 可爱动物 */
+    '🐼', '🦊', '🐱', '🐨', '🐹', '🐸', '🦄', '🦖', '🐙', '🐧', '🦆', '🐳', '🦉', '🦁', '🐢', '🐺',
+    /* 搞怪与角色 */
+    '👽', '🤖', '🎃', '💀', '🧟', '🦸', '🦹', '🥷', '👺', '👻', '🐒', '🥸',
+    /* 长辈 */
+    '👵', '👴', '🧓'
+  ];
   var AVOID_TAGS = ['辣', '蛋', '海鲜', '花生', '牛肉', '奶', '小麦', '葱', '蒜', '香菜'];
 
   var CHIPS = [
@@ -175,6 +186,7 @@
 
   /* ---------------- 状态 ---------------- */
   var KEY = 'wanzi.v4';
+  var ME_KEY = 'wanzi.me';   // 「我是谁」只存这台设备，不跟云端走
   var S = null;
 
   function hydrate() {
@@ -268,13 +280,14 @@
       tab: S.tab || 'home', filter: S.filter || 'all',
       searching: !!S.searching, query: S.query || '',
       fridge: Array.isArray(S.fridge) ? S.fridge : [], fridgeMode: S.fridgeMode || 'pick',
-      libQuery: S.libQuery || '', libFilter: S.libFilter || 'all', favScope: S.favScope || 'all'
+      libQuery: S.libQuery || '', libFilter: S.libFilter || 'all', favScope: S.favScope || 'all',
+      me: localMe() || S.me
     };
     p.updatedAt = remote.updatedAt || 0;
     S = p;
     S.tab = ui.tab; S.filter = ui.filter; S.searching = ui.searching;
     S.query = ui.query; S.fridge = ui.fridge; S.fridgeMode = ui.fridgeMode;
-    S.libQuery = ui.libQuery; S.libFilter = ui.libFilter; S.favScope = ui.favScope;
+    S.libQuery = ui.libQuery; S.libFilter = ui.libFilter; S.favScope = ui.favScope; S.me = ui.me;
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 忽略 */ }
     return true;
   }
@@ -290,6 +303,35 @@
     return null;
   }
   function me() { return member(S.me) || S.members[0]; }
+
+  /* 本机身份：不随云端同步，换设备要重新选 */
+  function localMe() {
+    try { return localStorage.getItem(ME_KEY) || ''; } catch (e) { return ''; }
+  }
+  function setLocalMe(id) {
+    try { localStorage.setItem(ME_KEY, id); } catch (e) { /* 忽略 */ }
+    S.me = id;
+  }
+
+  /* 进门先问「你是谁」；也用来随手换人 */
+  function showWho(first) {
+    $('#layer').innerHTML =
+      '<div class="who-gate"' + (first ? '' : ' data-act="close-layer"') + '></div>' +
+      '<article class="sheet who-sheet">' +
+        '<div class="who-head">' +
+          '<div class="logo-chip">' + MASCOT + '</div>' +
+          '<h3>' + (first ? '你是谁呀？' : '换成谁用') + '</h3>' +
+          '<p>' + (first ? '点一下自己的名字，这台手机就记住你了' : '只改这台手机，家人的设备不受影响') + '</p>' +
+        '</div>' +
+        '<div class="who-grid">' + S.members.map(function (m) {
+          return '<button class="who-card' + (m.id === S.me ? ' on' : '') +
+            '" data-act="pick-me" data-id="' + m.id + '">' +
+            '<span class="avatar" style="--c:' + m.color + '">' + m.emoji + '</span>' +
+            '<strong>' + esc(m.name) + '</strong></button>';
+        }).join('') + '</div>' +
+      '</article>';
+    document.body.classList.add('lock');
+  }
   function isFav(id) {
     var m = me();
     return !!(m && m.favs.indexOf(id) >= 0);
@@ -700,6 +742,7 @@
           '<div class="logo-chip">' + MASCOT + '</div>' +
           '<div><h1>丸子小食堂</h1><p>' + esc(sub) + '</p></div>' +
         '</div>' +
+        '<button class="who-chip" data-act="who" aria-label="换成谁用">' + (me() ? me().emoji : '🙂') + '</button>' +
         '<button class="icon-btn" data-act="toggle-search" aria-label="搜索">' + IC.search + '</button>' +
       '</header>';
   }
@@ -1078,12 +1121,18 @@
       if (!files) return;
       window.__imgs = files;
       var byTitle = {};
-      catalog().forEach(function (d) { byTitle[d.title] = d.id; });
+      var bySafe = {};
+      catalog().forEach(function (d) {
+        byTitle[d.title] = d.id;
+        /* 导出清单时会把文件名里的非法字符换成 -，这里用同样的规则再兜一次 */
+        bySafe[String(d.title).replace(/[\\/:*?"<>|]/g, '-')] = d.id;
+      });
       var map = {};
       files.forEach(function (f) {
         var base = String(f.name).replace(/\.[^.]+$/, '');
         if (dish(base) || libItem(base)) { map[base] = f.name; return; }
-        if (byTitle[base]) map[byTitle[base]] = f.name;
+        if (byTitle[base]) { map[byTitle[base]] = f.name; return; }
+        if (bySafe[base]) { map[bySafe[base]] = f.name; }
       });
       window.__autoImg = map;
       if (renderAfter) render();
@@ -2223,6 +2272,15 @@
       case 'season-fruit':
         openFruit(el.dataset.fruit);
         break;
+      case 'who':
+        showWho(false);
+        break;
+      case 'pick-me':
+        setLocalMe(el.dataset.id);
+        closeLayer();
+        render();
+        toast('你好，' + (member(S.me) || {}).name);
+        break;
       case 'fav-scope':
         S.favScope = el.dataset.s === 'mine' ? 'mine' : 'all';
         save();
@@ -2443,11 +2501,10 @@
         saveMember(el.dataset.member);
         break;
       case 'be-me':
-        S.me = el.dataset.member;
-        save();
+        setLocalMe(el.dataset.member);
         closeLayer();
         render();
-        toast('现在你是 ' + (member(S.me) ? member(S.me).name : ''));
+        toast('这台设备现在用 ' + (member(S.me) ? member(S.me).name : '') + ' 的身份');
         break;
       case 'pick-av':
         $$('#layer .pick').forEach(function (b) { b.classList.remove('on'); });
@@ -2592,7 +2649,10 @@
   S = load();
   if (['home', 'want', 'cart', 'us'].indexOf(S.tab) < 0) S.tab = 'home';
   migrateFamily();
+  var savedMe = localMe();
+  if (savedMe && member(savedMe)) S.me = savedMe;
   render();
+  if (!savedMe) showWho(true);
   setInterval(tickClock, 20000);
 
   /* 装到桌面：Service Worker 只能在 https（或 localhost）下注册 */

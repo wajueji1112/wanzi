@@ -799,6 +799,46 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
   background: var(--surface);
   font-size: 12px; font-weight: 700; color: var(--muted);
 }
+
+/* ---------- 身份选择 ---------- */
+.who-chip {
+  width: 34px; height: 34px; flex: 0 0 34px;
+  border-radius: 50%;
+  background: #FFF3E4;
+  border: 1px solid var(--line);
+  display: grid; place-items: center;
+  font-size: 17px;
+}
+.who-chip:active { transform: scale(.94); }
+.who-gate {
+  position: fixed; inset: 0;
+  background: rgba(46, 42, 38, .55);
+  backdrop-filter: blur(3px);
+  z-index: 61;
+  animation: fade .2s ease both;
+}
+.who-sheet { z-index: 62; padding-bottom: calc(24px + var(--safe)); }
+.who-head { padding: 20px 18px 6px; text-align: center; }
+.who-head .logo-chip { margin: 0 auto 10px; width: 52px; height: 52px; border-radius: 18px; }
+.who-head .logo-chip svg { width: 44px; height: 44px; }
+.who-head h3 { font-size: 19px; font-weight: 900; letter-spacing: -.02em; }
+.who-head p { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-height: 1.6; }
+.who-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 9px; padding: 16px 18px 0;
+}
+.who-card {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 13px 6px 10px;
+  background: var(--surface);
+  border-radius: 16px;
+  border: 2px solid transparent;
+  box-shadow: var(--shadow);
+}
+.who-card .avatar { width: 46px; height: 46px; flex: 0 0 46px; font-size: 23px; }
+.who-card strong { font-size: 12.5px; font-weight: 800; }
+.who-card.on { border-color: var(--accent); background: #FDF2EF; }
+.who-card:active { transform: scale(.97); }
 /* ---------- 空态 ---------- */
 .empty {
   display: flex; flex-direction: column; align-items: center;
