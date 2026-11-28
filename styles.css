@@ -52,11 +52,7 @@ ul, ol { padding: 0; list-style: none; }
   position: sticky;
   top: 0;
   z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 18px 16px 12px;
+  padding: 14px 16px 10px;
   margin: 0 -16px;
   background: linear-gradient(180deg, var(--bg) 72%, rgba(251, 246, 236, 0));
   backdrop-filter: blur(6px);
@@ -462,6 +458,19 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
   text-align: center;
 }
 
+
+/* 顶栏第二行：日历 + 时钟 + 换成谁 + 搜索 */
+.top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.head-line {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 9px;
+}
+.head-line .dl-date { gap: 5px; }
+.head-line .dl-date b { font-size: 12.5px; }
+.head-line .dl-mini { width: 17px; height: 17px; }
+.head-line .dl-clock b { font-size: 12.5px; }
+.head-act { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.head-act .icon-btn { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 11px; }
 /* ---------- 日历 + 时钟 ---------- */
 .dayline {
   display: flex; align-items: center; justify-content: space-between;

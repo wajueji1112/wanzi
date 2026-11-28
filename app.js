@@ -736,14 +736,33 @@
 
   /* ---------------- 渲染：顶栏 / 导航 ---------------- */
   function topbarHTML(sub) {
+    var d = new Date();
     return '' +
       '<header class="topbar">' +
-        '<div class="brand" data-act="brand-tap">' +
-          '<div class="logo-chip">' + MASCOT + '</div>' +
-          '<div><h1>丸子小食堂</h1><p>' + esc(sub) + '</p></div>' +
+        '<div class="top-row">' +
+          '<div class="brand" data-act="brand-tap">' +
+            '<div class="logo-chip">' + MASCOT + '</div>' +
+            '<div><h1>丸子小食堂</h1><p>' + esc(sub) + '</p></div>' +
+          '</div>' +
         '</div>' +
-        '<button class="who-chip" data-act="who" aria-label="换成谁用">' + (me() ? me().emoji : '🙂') + '</button>' +
-        '<button class="icon-btn" data-act="toggle-search" aria-label="搜索">' + IC.search + '</button>' +
+        '<div class="head-line">' +
+          '<span class="dl-date">' + IC.cal +
+            '<b>' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日</b>' +
+            '<em>' + WEEK[d.getDay()] + '</em></span>' +
+          '<span class="dl-clock">' +
+            '<svg class="dl-mini" viewBox="0 0 24 24">' +
+              '<circle cx="12" cy="12" r="9.2" fill="#FFFDF8" stroke="currentColor" stroke-width="1.7"/>' +
+              '<line id="clk-h" x1="12" y1="12" x2="12" y2="7.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
+              '<line id="clk-m" x1="12" y1="12" x2="12" y2="5.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>' +
+              '<circle cx="12" cy="12" r="1.1" fill="currentColor"/>' +
+            '</svg>' +
+            '<b id="dl-time">' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + '</b>' +
+          '</span>' +
+          '<span class="head-act">' +
+            '<button class="who-chip" data-act="who" aria-label="换成谁用">' + (me() ? me().emoji : '🙂') + '</button>' +
+            '<button class="icon-btn" data-act="toggle-search" aria-label="搜索">' + IC.search + '</button>' +
+          '</span>' +
+        '</div>' +
       '</header>';
   }
 
@@ -827,7 +846,6 @@
 
     var daily = (S.daily || []).map(resolveDish).filter(Boolean);
     $('#view').innerHTML = topbarHTML(sub) +
-      daylineHTML() +
       bdayBannerHTML(bdays) +
       '<button class="fridge-entry" data-act="open-finder">' +
         '<span class="fe-ico">🧭</span>' +
