@@ -239,6 +239,7 @@
   var cloudReady = false;
   var cloudSyncOnce = null;
   var brandTaps = 0, brandTapAt = 0;
+  var formId = null, formImg = '';
 
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 忽略 */ }
@@ -1111,7 +1112,7 @@
     });
   }
 
-  function pickLocalImage(dishId) {
+  function pickLocalImage(dishId, onDone) {
     if (!(window.CLOUD && window.CLOUD.on && window.CLOUD.uploadImage)) {
       toast('要先连上云端才能传图');
       return;
@@ -1129,9 +1130,10 @@
           return window.CLOUD.uploadImage(name, blob);
         })
         .then(function (name) {
+          window.__imgs = (window.__imgs || []).concat([{ name: name }]);
+          if (onDone) { onDone(name); return; }
           S.imgMap = S.imgMap || {};
           S.imgMap[dishId] = name;
-          window.__imgs = (window.__imgs || []).concat([{ name: name }]);
           save();
           closeLayer();
           render();
@@ -1629,12 +1631,14 @@
 
   /* ---------------- 手动加菜 ---------------- */
   function openAddDish() {
+    formId = 'u' + uid();
+    formImg = '';
     $('#layer').innerHTML =
       '<div class="scrim" data-act="close-layer"></div>' +
       '<article class="sheet">' +
         '<div class="fr-head">' +
           '<div class="fr-title"><strong>加一道菜</strong>' +
-            '<span>先填必须的，图片和视频以后再说</span></div>' +
+            '<span>顺便拍照、加进收藏或愿望清单</span></div>' +
           '<button class="icon-btn" data-act="close-layer" aria-label="关闭">' + IC.close + '</button>' +
         '</div>' +
         '<div class="add-form">' +
@@ -1657,6 +1661,18 @@
           '<div class="tag-picks" id="nd-tags">' + AVOID_TAGS.map(function (t) {
             return '<button class="tag-pick" data-act="pick-tag" data-t="' + t + '">' + t + '</button>';
           }).join('') + '</div>' +
+
+          '<label class="af-label">给它配张图（可选）</label>' +
+          '<div class="af-img" id="af-preview">' +
+            '<button class="af-img-btn" data-act="form-img">📷 拍一张 / 从相册选</button>' +
+          '</div>' +
+
+          '<label class="af-label">加完之后顺便</label>' +
+          '<div class="tag-picks" id="af-flags">' +
+            '<button class="tag-pick" data-act="form-flag" data-k="fav">加入我的收藏</button>' +
+            '<button class="tag-pick" data-act="form-flag" data-k="wish">放进愿望清单</button>' +
+          '</div>' +
+
           '<div class="sheet-actions" style="margin-top:18px">' +
             '<button class="line" data-act="close-layer">取消</button>' +
             '<button class="primary" data-act="save-dish">保存</button>' +
@@ -1697,9 +1713,10 @@
       }
     }
 
+    var newId = formId || ('u' + uid());
     S.custom = S.custom || [];
     S.custom.push({
-      id: 'u' + uid(),
+      id: newId,
       title: title,
       sub: '自己加的 · ' + ing.length + ' 样料',
       emoji: emoji,
@@ -1713,10 +1730,26 @@
       cooked: 0, last: null,
       source: 'user'
     });
+    /* 表单里传的图 / 勾的收藏和愿望 */
+    if (formImg) {
+      S.imgMap = S.imgMap || {};
+      S.imgMap[newId] = formImg;
+    }
+    var flags = $$('#af-flags .tag-pick.on').map(function (b) { return b.dataset.k; });
+    var extraTip = '';
+    if (flags.indexOf('fav') >= 0) {
+      var mm = me();
+      if (mm && mm.favs.indexOf(newId) < 0) { mm.favs.push(newId); extraTip += '，已收藏'; }
+    }
+    if (flags.indexOf('wish') >= 0) {
+      S.wishes.push({ id: 'w' + uid(), dish: newId, by: S.me, at: now() });
+      extraTip += '，已进愿望清单';
+    }
+    formImg = '';
     save();
     closeLayer();
     render();
-    toast('加好了，全家都能看到');
+    toast('加好了' + extraTip + '，全家都能看到');
   }
 
   function deleteCustom(id) {
@@ -2155,6 +2188,28 @@
         break;
       case 'save-dish':
         saveDish();
+        break;
+      case 'form-flag':
+        el.classList.toggle('on');
+        break;
+      case 'form-img':
+        pickLocalImage(formId, function (name) {
+          formImg = name;
+          var box = $('#af-preview');
+          if (box) {
+            box.innerHTML = '<img src="' + imgSrc(name) + '" alt="">' +
+              '<div class="af-img-act">' +
+                '<button class="af-img-btn" data-act="form-img">换一张</button>' +
+                '<button class="af-img-clear" data-act="form-img-clear">去掉</button>' +
+              '</div>';
+          }
+          toast('照片传好了，保存时一起存');
+        });
+        break;
+      case 'form-img-clear':
+        formImg = '';
+        var box2 = $('#af-preview');
+        if (box2) box2.innerHTML = '<button class="af-img-btn" data-act="form-img">📷 拍一张 / 从相册选</button>';
         break;
       case 'pick-tag':
         el.classList.toggle('on');

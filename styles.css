@@ -769,6 +769,36 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
   50% { transform: rotate(4deg) scale(1.08); }
 }
 .tag.bday-tag { color: #9A5B7A; background: #FBE7F0; }
+
+/* 加菜表单里的图片区 */
+.af-img { margin-bottom: 4px; }
+.af-img img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 14px;
+  display: block;
+  margin-bottom: 6px;
+}
+.af-img-btn {
+  display: block; width: 100%;
+  padding: 14px;
+  border: 1px dashed #E0C9B4;
+  border-radius: 14px;
+  background: #FFF8EE;
+  font-size: 13px; font-weight: 800; color: var(--ink);
+}
+.af-img-btn:active { transform: scale(.99); }
+.af-img-act { display: flex; gap: 8px; }
+.af-img-act .af-img-btn { flex: 1; padding: 10px; font-size: 12px; }
+.af-img-clear {
+  flex: 0 0 auto;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 12px; font-weight: 700; color: var(--muted);
+}
 /* ---------- 空态 ---------- */
 .empty {
   display: flex; flex-direction: column; align-items: center;
