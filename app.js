@@ -752,7 +752,10 @@
   function renderHome() {
     ensureDaily();
     var openCount = S.orders.filter(function (o) { return o.status === 'open'; }).length;
-    var sub = openCount ? ('今天有 ' + openCount + ' 单在等') : '今天想吃点什么？';
+    var bdays = bdayMembers();
+    var sub = bdays.length
+      ? ('今天是 ' + bdays[0].name + ' 的生日 🎂')
+      : (openCount ? ('今天有 ' + openCount + ' 单在等') : '今天想吃点什么？');
 
     if (S.searching) {
       $('#view').innerHTML = topbarHTML(sub) +
@@ -768,6 +771,7 @@
     var daily = (S.daily || []).map(resolveDish).filter(Boolean);
     $('#view').innerHTML = topbarHTML(sub) +
       daylineHTML() +
+      bdayBannerHTML(bdays) +
       seasonPanelHTML() +
       '<section class="sec rec-sec">' +
         '<div class="sec-head"><h2>今日推荐</h2>' +
@@ -972,6 +976,11 @@
       return '<span class="tag stop">不吃' + esc(t) + '</span>';
     }).join('');
     if (!tags) tags = '<span class="tag">不忌口</span>';
+    if (m.bday) {
+      var days = daysToBday(m);
+      tags += '<span class="tag bday-tag">' + esc(bdayLabel(m.bday)) +
+        (days === 0 ? ' · 今天' : (days > 0 && days <= 30 ? ' · ' + days + ' 天后' : '')) + '</span>';
+    }
     return '<button class="member-card" data-member="' + m.id + '">' +
       '<span class="avatar" style="--c:' + m.color + '">' + m.emoji + '</span>' +
       '<span class="member-main">' +
@@ -1342,6 +1351,99 @@
     _shelfCache = { season: k, list: list };
     return list;
   }
+
+  /* ---------------- 生日 ----------------
+   * 生日存成 'solar:08-19' 或 'lunar:10-02'。
+   * 农历换算用 Intl 内置的中国农历，不自己维护农历表。 */
+  var LUNAR_FMT = null;
+  function lunarMD(date) {
+    try {
+      if (!LUNAR_FMT) {
+        LUNAR_FMT = new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric' });
+      }
+      var p = LUNAR_FMT.formatToParts(date);
+      var m = 0, d = 0;
+      for (var i = 0; i < p.length; i++) {
+        if (p[i].type === 'month') m = parseInt(p[i].value, 10) || 0;
+        if (p[i].type === 'day') d = parseInt(p[i].value, 10) || 0;
+      }
+      return (m && d) ? { m: m, d: d } : null;
+    } catch (e) {
+      return null;   // 老浏览器不支持农历
+    }
+  }
+
+  var BDAY_CN = ['', '正', '二', '三', '四', '五', '六', '七', '八', '九', '十', '冬', '腊'];
+  var BDAY_DAY = ['', '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
+    '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+    '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'];
+
+  function parseBday(b) {
+    var s = String(b || '');
+    var m = s.match(/^(solar|lunar):(\d{1,2})-(\d{1,2})$/);
+    if (!m) return null;
+    return { type: m[1], m: parseInt(m[2], 10), d: parseInt(m[3], 10) };
+  }
+
+  function bdayLabel(b) {
+    var p = parseBday(b);
+    if (!p) return '';
+    if (p.type === 'solar') return p.m + ' 月 ' + p.d + ' 日';
+    return '农历' + (BDAY_CN[p.m] || p.m) + '月' + (BDAY_DAY[p.d] || p.d);
+  }
+
+  /* 今天是不是这个生日（农历当天要换算） */
+  function isBdayToday(b, today) {
+    var p = parseBday(b);
+    if (!p) return false;
+    if (p.type === 'solar') return (today.getMonth() + 1) === p.m && today.getDate() === p.d;
+    var l = lunarMD(today);
+    return !!(l && l.m === p.m && l.d === p.d);
+  }
+
+  /* 还有几天过生日：往后扫一年，返回 0 = 今天 */
+  var _bdayCache = { key: '', map: {} };
+  function daysToBday(m) {
+    var key = dayKey();
+    if (_bdayCache.key !== key) _bdayCache = { key: key, map: {} };
+    if (_bdayCache.map[m.id] != null) return _bdayCache.map[m.id];
+
+    var base = new Date(); base.setHours(0, 0, 0, 0);
+    var left = 400;
+    for (var i = 0; i < left; i++) {
+      var dt = new Date(base.getTime() + i * DAY);
+      if (isBdayToday(m.bday, dt)) { _bdayCache.map[m.id] = i; return i; }
+    }
+    _bdayCache.map[m.id] = -1;
+    return -1;
+  }
+
+  function bdayMembers() {
+    var d = new Date();
+    return S.members.filter(function (m) { return isBdayToday(m.bday, d); });
+  }
+
+  var BDAY_WISH = [
+    '生日快乐！今天想吃什么随便点，厨房全听你的。',
+    '生日快乐！长寿面已经下锅了，就等你回家。',
+    '又长一岁啦，今天这顿你说了算。',
+    '生日快乐！愿新的一岁，天天都有好吃的。'
+  ];
+
+  function bdayBannerHTML(list) {
+    if (!list.length) return '';
+    var m = list[0];
+    var wish = BDAY_WISH[new Date().getDate() % BDAY_WISH.length];
+    return '<section class="bday">' +
+      '<div class="bday-emoji">🎂</div>' +
+      '<div class="bday-txt">' +
+        '<strong>今天是 ' + esc(m.emoji) + ' ' + esc(m.name) + ' 的生日</strong>' +
+        '<p>' + esc(wish) + '</p>' +
+      '</div>' +
+      '<div class="bday-emoji small">🎉</div>' +
+    '</section>';
+  }
+
 
   /* ---------------- 装到桌面（PWA） ---------------- */
   var installPrompt = null;
@@ -1887,6 +1989,9 @@
             return '<button class="pick' + (a === m.emoji ? ' on' : '') + '" data-act="pick-av" data-av="' + a + '">' + a + '</button>';
           }).join('') +
         '</div></div>' +
+        '<div class="field"><label>生日（阳历写 08-19，农历写 农历 10-02）</label>' +
+          '<input id="m-bday" type="text" value="' + esc(bdayLabel(m.bday)) + '" placeholder="08-19 或 农历10-02">' +
+        '</div>' +
         '<div class="field"><label>忌口（点菜时会提醒）</label><div class="tag-picks">' +
           AVOID_TAGS.map(function (t) {
             var on = m.avoid.indexOf(t) >= 0;
@@ -1909,6 +2014,17 @@
     var av = $('#layer .pick.on');
     var tags = $$('#layer .tag-pick.on').map(function (b) { return b.dataset.t; });
     if (nameEl && nameEl.value.trim()) m.name = nameEl.value.trim().slice(0, 8);
+    var bdEl = $('#m-bday');
+    if (bdEl) {
+      var raw = bdEl.value.trim();
+      var mm = raw.match(/(\d{1,2})\s*[-月.\/]\s*(\d{1,2})/);
+      if (mm) {
+        var isLunar = /农历|lunar/.test(raw);
+        m.bday = (isLunar ? 'lunar:' : 'solar:') + pad2(parseInt(mm[1], 10)) + '-' + pad2(parseInt(mm[2], 10));
+      } else if (!raw) {
+        m.bday = '';
+      }
+    }
     if (av) m.emoji = av.dataset.av;
     m.avoid = tags;
     save();
@@ -2372,8 +2488,42 @@
     else renderUs();
   }
 
+  /* 一次性迁移：把占位名（阿哲/妈妈…）换成真名并补上生日。
+     云端还是旧数据时会先被采用一次，所以在 adopt 之后也跑一遍。 */
+  function migrateFamily() {
+    if (S.familyV === 2) return false;
+    var defaults = ['阿哲', '妈妈', '爸爸', '小满', '姐姐'];
+    var isDefault = S.members.length === 5 && S.members.every(function (m, i) {
+      return m.name === defaults[i];
+    });
+    if (isDefault) {
+      var old = S.members;
+      S.members = window.SEED.members.map(function (s, i) {
+        var o = old[i] || {};
+        return {
+          id: s.id, name: s.name, color: s.color,
+          emoji: o.emoji || s.emoji,
+          avoid: o.avoid || s.avoid.slice(),
+          favs: o.favs || s.favs.slice(),
+          bday: s.bday
+        };
+      });
+    } else {
+      S.members.forEach(function (m) {
+        if (m.bday) return;
+        window.SEED.members.forEach(function (s) {
+          if (s.name === m.name) m.bday = s.bday;
+        });
+      });
+    }
+    S.familyV = 2;
+    save();
+    return true;
+  }
+
   S = load();
   if (['home', 'want', 'cart', 'us'].indexOf(S.tab) < 0) S.tab = 'home';
+  migrateFamily();
   render();
   setInterval(tickClock, 20000);
 
@@ -2414,6 +2564,7 @@
         var local = S.updatedAt || 0;
         if (remote.updatedAt > local) {
           if (adoptRemote(remote)) {
+            migrateFamily();
             render();
             if (notify) toast('已同步家人的改动');
             return;
@@ -2458,6 +2609,10 @@
     hitSeason: hitSeason,
     wish: toggleWish,
     dropOrder: dropOrder,
-    favList: favList
+    favList: favList,
+    parseBday: parseBday,
+    bdayLabel: bdayLabel,
+    lunarMD: lunarMD,
+    daysToBday: daysToBday
   };
 })();

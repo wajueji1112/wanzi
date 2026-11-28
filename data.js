@@ -4,11 +4,11 @@
  */
 window.SEED = {
   members: [
-    { id: 'm1', name: '阿哲', emoji: '🐼', color: '#E7EFD9', avoid: [],            favs: ['d2', 'd12'] },
-    { id: 'm2', name: '妈妈', emoji: '🐰', color: '#FDE2E1', avoid: ['辣', '奶'],   favs: ['d1', 'd30'] },
-    { id: 'm3', name: '爸爸', emoji: '🐻', color: '#E9E1D2', avoid: ['海鲜'],        favs: ['d22', 'd26'] },
-    { id: 'm4', name: '小满', emoji: '🦊', color: '#FDEBC8', avoid: ['辣', '花生'],  favs: ['d3', 'd11'] },
-    { id: 'm5', name: '姐姐', emoji: '🐱', color: '#E4EEF6', avoid: ['蛋'],           favs: [] }
+    { id: 'm1', name: '丸子', emoji: '🐼', color: '#E7EFD9', avoid: [],           bday: 'solar:08-19', favs: ['d2', 'd12'] },
+    { id: 'm2', name: '胡胡', emoji: '🐰', color: '#FDE2E1', avoid: ['辣', '奶'],  bday: 'lunar:10-02', favs: ['d1', 'd30'] },
+    { id: 'm3', name: '茄茄', emoji: '🦊', color: '#FDEBC8', avoid: ['海鲜'],       bday: 'lunar:07-24', favs: ['d26', 'd18'] },
+    { id: 'm4', name: '舟舟', emoji: '🐻', color: '#E9E1D2', avoid: ['辣', '花生'], bday: 'solar:12-19', favs: ['d22', 'd26'] },
+    { id: 'm5', name: '奶奶', emoji: '👵', color: '#E4EEF6', avoid: ['蛋'],        bday: 'lunar:01-03', favs: ['d1'] }
   ],
 
   orders: [
