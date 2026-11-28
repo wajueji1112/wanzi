@@ -205,7 +205,7 @@
       orders: orders, wishes: wishes, extra: [], checked: {},
       tab: 'home', filter: 'all', daily: [], dailyDate: '',
       searching: false, query: '', fridge: [], fridgeMode: 'pick',
-      libQuery: '', libFilter: 'all', custom: [], updatedAt: 0
+      libQuery: '', libFilter: 'all', custom: [], imgMap: {}, updatedAt: 0
     };
   }
 
@@ -221,6 +221,7 @@
           if (!Array.isArray(o.fridge)) o.fridge = [];
           if (typeof o.updatedAt !== 'number') o.updatedAt = 0;
           if (!Array.isArray(o.custom)) o.custom = [];
+          if (!o.imgMap || typeof o.imgMap !== 'object') o.imgMap = {};
           return o;
         }
       }
@@ -672,7 +673,7 @@
       '<span class="poster-img">' +
         '<span class="ticket">' + esc(ticketFor(d)) + '</span>' +
         (favMark ? '<span class="fav">♥</span>' : '') +
-        '<span class="plate"><span class="food">' + d.emoji + '</span></span>' +
+        (imgTag(d, 'poster-photo') || ('<span class="plate"><span class="food">' + d.emoji + '</span></span>')) +
       '</span>' +
       '<span class="poster-txt"><strong>' + esc(d.title) + '</strong><em>' + esc(meta) + '</em></span>' +
     '</button>';
@@ -924,7 +925,146 @@
       '<div style="height:20px"></div>';
   }
 
-  /* ---------------- 菜谱库浏览 ---------------- */
+  /* ---------------- 菜品图片 ----------------
+   * 照片存在 Supabase Storage 的公开桶里。
+   * 优先用 S.imgMap（手动指定，随数据同步），其次用文件名自动匹配（按菜名或 id）。 */
+  function imgOf(d) {
+    var manual = (S.imgMap || {})[d.id];
+    if (manual) return manual;
+    var auto = (window.__autoImg || {})[d.id];
+    return auto || '';
+  }
+  function imgSrc(name) {
+    if (!name) return '';
+    if (window.CLOUD && window.CLOUD.imgUrl) return window.CLOUD.imgUrl(name);
+    return /^https?:\/\//i.test(name) ? name : '';
+  }
+  function imgTag(d, cls) {
+    var src = imgSrc(imgOf(d));
+    if (!src) return '';
+    return '<img class="' + cls + '" src="' + src + '" alt="" loading="lazy">';
+  }
+  function imgThumb(d) {
+    var src = imgSrc(imgOf(d));
+    return src
+      ? '<span class="fr-thumb" style="--a:' + pal(d.pal).a + ';--b:' + pal(d.pal).b + '"><img src="' + src + '" alt=""></span>'
+      : '<span class="fr-thumb" style="--a:' + pal(d.pal).a + ';--b:' + pal(d.pal).b + '">' + d.emoji + '</span>';
+  }
+
+  /* 从桶里拉文件列表，按「文件名 = 菜名或 id」自动配图 */
+  function refreshImages(renderAfter) {
+    if (!(window.CLOUD && window.CLOUD.on && window.CLOUD.listImages)) return;
+    window.CLOUD.listImages().then(function (files) {
+      if (!files) return;
+      window.__imgs = files;
+      var byTitle = {};
+      catalog().forEach(function (d) { byTitle[d.title] = d.id; });
+      var map = {};
+      files.forEach(function (f) {
+        var base = String(f.name).replace(/\.[^.]+$/, '');
+        if (dish(base) || libItem(base)) { map[base] = f.name; return; }
+        if (byTitle[base]) map[byTitle[base]] = f.name;
+      });
+      window.__autoImg = map;
+      if (renderAfter) render();
+    });
+  }
+
+  /* 手机上选图 → 压小 → 传进桶 → 绑定到这道菜 */
+  function shrinkImage(file, maxSide, quality) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      var url = URL.createObjectURL(file);
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var s = Math.min(1, maxSide / Math.max(w, h));
+        var cv = document.createElement('canvas');
+        cv.width = Math.round(w * s);
+        cv.height = Math.round(h * s);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        cv.toBlob(function (b) {
+          if (b) resolve(b); else reject(new Error('压缩失败'));
+        }, 'image/jpeg', quality);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('读不出这张图')); };
+      img.src = url;
+    });
+  }
+
+  function pickLocalImage(dishId) {
+    if (!(window.CLOUD && window.CLOUD.on && window.CLOUD.uploadImage)) {
+      toast('要先连上云端才能传图');
+      return;
+    }
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      toast('正在压缩上传…');
+      shrinkImage(f, 1000, 0.82)
+        .then(function (blob) {
+          var name = dishId + '-' + Date.now().toString(36) + '.jpg';
+          return window.CLOUD.uploadImage(name, blob);
+        })
+        .then(function (name) {
+          S.imgMap = S.imgMap || {};
+          S.imgMap[dishId] = name;
+          window.__imgs = (window.__imgs || []).concat([{ name: name }]);
+          save();
+          closeLayer();
+          render();
+          toast('照片换好了');
+        })
+        .catch(function (e) {
+          toast('传图失败：' + e.message);
+        });
+    };
+    inp.click();
+  }
+
+  /* 选图面板 */
+  function openImgPicker(id) {
+    var d = resolveDish(id);
+    if (!d) return;
+    var files = window.__imgs || [];
+    var cur = imgOf(d);
+    var body = files.length
+      ? files.map(function (f) {
+          return '<button class="fr-row" data-act="set-img" data-dish="' + id + '" data-img="' + esc(f.name) + '">' +
+            '<span class="fr-thumb" style="overflow:hidden"><img src="' + imgSrc(f.name) + '" alt=""></span>' +
+            '<span class="fr-main"><strong>' + esc(f.name) + '</strong><em>点一下用这张</em></span>' +
+          '</button>';
+        }).join('')
+      : '<p class="fr-more">桶里还没有照片。去 Supabase → Storage → dish-img 上传，再回来点「刷新」。</p>';
+
+    $('#layer').innerHTML =
+      '<div class="scrim" data-act="close-layer"></div>' +
+      '<article class="sheet fr-sheet">' +
+        '<div class="fr-head">' +
+          '<button class="icon-btn" data-act="close-layer" aria-label="返回">‹</button>' +
+          '<div class="fr-title"><strong>给「' + esc(d.title) + '」配图</strong>' +
+            '<span>当前：' + (cur ? esc(cur) : '还没配') + '</span></div>' +
+          '<button class="icon-btn" data-act="img-refresh">↻</button>' +
+        '</div>' +
+        '<div class="fr-body">' +
+          '<button class="upload-btn" data-act="pick-local" data-dish="' + id + '">' +
+            '<span>📷</span><strong>拍一张 / 从相册选</strong>' +
+            '<em>会先压到 1000px，一张约 150KB</em></button>' +
+          body +
+          '<div class="img-manual">' +
+            '<input id="img-path" type="text" placeholder="或直接填文件名 / 图片地址">' +
+            '<button class="pill solid" data-act="set-img-manual" data-dish="' + id + '">用这张</button>' +
+          '</div>' +
+          (cur ? '<button class="danger-link" data-act="clear-img" data-dish="' + id + '">去掉这张图</button>' : '') +
+        '</div>' +
+      '</article>';
+    document.body.classList.add('lock');
+  }
+
+
   var LIB_FILTERS = [
     ['all', '全部'],
     ['easy', '简单'],
@@ -981,7 +1121,7 @@
       : (d.video ? '<span class="fr-badge num">视频</span>'
                  : '<span class="fr-badge num">' + d.ing.length + ' 样</span>');
     return '<button class="fr-row" data-act="fridge-open" data-id="' + d.id + '">' +
-      '<span class="fr-thumb" style="--a:' + p.a + ';--b:' + p.b + '">' + d.emoji + '</span>' +
+      imgThumb(d) +
       '<span class="fr-main"><strong>' + esc(d.title) + '</strong><em>' + esc(meta) + '</em></span>' +
       badge +
     '</button>';
@@ -1367,7 +1507,7 @@
     var meta = r.kind === 'curated' ? ('精选 · ' + d.time + ' 分钟') : (d.sub || '菜谱库');
     if (r.miss.length) meta += ' · 还差 ' + r.miss.join('、');
     return '<button class="fr-row" data-act="fridge-open" data-id="' + d.id + '">' +
-      '<span class="fr-thumb" style="--a:' + p.a + ';--b:' + p.b + '">' + d.emoji + '</span>' +
+      imgThumb(d) +
       '<span class="fr-main"><strong>' + esc(d.title) + '</strong><em>' + esc(meta) + '</em></span>' +
       badge +
     '</button>';
@@ -1509,12 +1649,14 @@
         '<div class="sheet-hero" style="--a:' + p.a + ';--b:' + p.b + '">' +
           '<button class="close" data-act="close-layer" aria-label="关闭">' + IC.close + '</button>' +
           '<span class="sheet-ticket">' + (d.fromLib ? '菜谱库' : esc(ticketFor(d))) + '</span>' +
-          '<span class="bigfood">' + d.emoji + '</span>' +
+          (imgTag(d, 'hero-photo') || ('<span class="bigfood">' + d.emoji + '</span>')) +
         '</div>' +
         '<div class="sheet-body">' +
           '<h2>' + esc(d.title) + '</h2>' +
           '<p class="sub">' + esc(d.sub) + '</p>' +
           '<div class="metas">' + metas + '</div>' +
+          '<button class="img-btn" data-act="pick-img" data-dish="' + d.id + '">' +
+            (imgOf(d) ? '换张图' : '配一张图') + '</button>' +
           (warn.length
             ? '<div class="warn">' + IC.alert + '<div><strong>忌口提醒</strong><p>' +
               warn.map(esc).join('<br>') + '</p></div></div>'
@@ -1720,6 +1862,41 @@
         break;
       case 'season-fruit':
         openFruit(el.dataset.fruit);
+        break;
+      case 'pick-img':
+        openImgPicker(el.dataset.dish);
+        break;
+      case 'pick-local':
+        pickLocalImage(el.dataset.dish);
+        break;
+      case 'img-refresh':
+        refreshImages(true);
+        toast('正在刷新图片列表');
+        break;
+      case 'set-img':
+        S.imgMap = S.imgMap || {};
+        S.imgMap[el.dataset.dish] = el.dataset.img;
+        save();
+        closeLayer();
+        render();
+        toast('图配好了');
+        break;
+      case 'set-img-manual':
+        var pv = ($('#img-path') ? $('#img-path').value : '').trim();
+        if (!pv) { toast('先填文件名或地址'); break; }
+        S.imgMap = S.imgMap || {};
+        S.imgMap[el.dataset.dish] = pv;
+        save();
+        closeLayer();
+        render();
+        toast('图配好了');
+        break;
+      case 'clear-img':
+        if (S.imgMap) delete S.imgMap[el.dataset.dish];
+        save();
+        closeLayer();
+        render();
+        toast('图去掉了');
         break;
       case 'open-fridge':
         openFridge();
@@ -2005,6 +2182,7 @@
 
     syncOnce(true);
     cloudSyncOnce = syncOnce;
+    refreshImages(true);
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) syncOnce(false);
     });

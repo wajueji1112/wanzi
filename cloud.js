@@ -12,7 +12,8 @@
 window.CLOUD_CONFIG = {
   url: 'https://bjtmnqauyxuuhljwpxfn.supabase.co',   // 新项目
   anonKey: 'sb_publishable_m1OX-fm9nypSqbxdi_sImw_5KB9sXo4',      // 例如 eyJhbGciOiJIUzI1NiIs...
-  familyId: 'wanzi-home'
+  familyId: 'wanzi-home',
+  imgBucket: 'dish-img'   // 菜品照片放在这个公开桶里
 };
 
 window.CLOUD = (function () {
@@ -125,12 +126,60 @@ window.CLOUD = (function () {
       });
   }
 
+  /* 列出菜品照片桶里的文件（用来给每道菜配图） */
+  function listImages() {
+    var bucket = cfg.imgBucket;
+    if (!on || !bucket) return Promise.resolve(null);
+    return fetch(cfg.url.replace(/\/+$/, '') + '/storage/v1/object/list/' + bucket, {
+      method: 'POST',
+      headers: headers(),
+      body: JSON.stringify({ prefix: '', limit: 1000, offset: 0, sortBy: { column: 'name', order: 'asc' } })
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  }
+
+  /* 把一张照片传进桶里（App 里「换张图」用） */
+  function uploadImage(name, blob) {
+    if (!on) return Promise.reject(new Error('没连上云端'));
+    var url = cfg.url.replace(/\/+$/, '') + '/storage/v1/object/' +
+      encodeURIComponent(cfg.imgBucket) + '/' + encodeURIComponent(name);
+    return fetch(url, {
+      method: 'POST',
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: 'Bearer ' + cfg.anonKey,
+        'Content-Type': (blob && blob.type) || 'image/jpeg',
+        'x-upsert': 'true'
+      },
+      body: blob
+    }).then(function (r) {
+      if (r.ok) return name;
+      return r.text().then(function (t) {
+        throw new Error('HTTP ' + r.status + ' ' + String(t).slice(0, 120));
+      });
+    });
+  }
+
+  /* 照片的公开地址 */
+  function imgUrl(name) {
+    if (!name) return '';
+    if (/^https?:\/\//i.test(name)) return name;
+    if (!on || !cfg.imgBucket) return '';
+    return cfg.url.replace(/\/+$/, '') + '/storage/v1/object/public/' +
+      encodeURIComponent(cfg.imgBucket) + '/' + encodeURI(name);
+  }
+
   return {
     on: on,
     pull: pull,
     push: push,
     now: doPush,
     drop: drop,
+    listImages: listImages,
+    uploadImage: uploadImage,
+    imgUrl: imgUrl,
+    config: cfg,
     status: function () { return status; },
     onChange: function (fn) { listeners.push(fn); }
   };
