@@ -211,7 +211,7 @@
       orders: orders, wishes: wishes, extra: [], checked: {},
       tab: 'home', filter: 'all', daily: [], dailyDate: '',
       searching: false, query: '', fridge: [], fridgeMode: 'pick',
-      libQuery: '', libFilter: 'all', custom: [], imgMap: {}, updatedAt: 0
+      libQuery: '', libFilter: 'all', favScope: 'all', custom: [], imgMap: {}, updatedAt: 0
     };
   }
 
@@ -254,13 +254,13 @@
       tab: S.tab || 'home', filter: S.filter || 'all',
       searching: !!S.searching, query: S.query || '',
       fridge: Array.isArray(S.fridge) ? S.fridge : [], fridgeMode: S.fridgeMode || 'pick',
-      libQuery: S.libQuery || '', libFilter: S.libFilter || 'all'
+      libQuery: S.libQuery || '', libFilter: S.libFilter || 'all', favScope: S.favScope || 'all'
     };
     p.updatedAt = remote.updatedAt || 0;
     S = p;
     S.tab = ui.tab; S.filter = ui.filter; S.searching = ui.searching;
     S.query = ui.query; S.fridge = ui.fridge; S.fridgeMode = ui.fridgeMode;
-    S.libQuery = ui.libQuery; S.libFilter = ui.libFilter;
+    S.libQuery = ui.libQuery; S.libFilter = ui.libFilter; S.favScope = ui.favScope;
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 忽略 */ }
     return true;
   }
@@ -817,9 +817,13 @@
   }
 
   /* 全家收藏的菜 */
-  function favList() {
+  function favScope() { return S.favScope === 'mine' ? 'mine' : 'all'; }
+
+  function favList(scope) {
+    var onlyMine = scope === 'mine';
     var map = {}, out = [];
     S.members.forEach(function (m) {
+      if (onlyMine && m.id !== S.me) return;
       (m.favs || []).forEach(function (id) {
         var d = resolveDish(id);
         if (!d) return;
@@ -828,6 +832,11 @@
       });
     });
     return out;
+  }
+
+  /* 收藏人显示成「我、妈妈」 */
+  function whoLabel(who) {
+    return who.map(function (m) { return m.id === S.me ? '我' : m.name; }).join('、');
   }
 
   function wishRow(w) {
@@ -863,7 +872,9 @@
     var done = S.orders.filter(function (o) { return o.status === 'done'; })
       .sort(function (a, b) { return (b.doneAt || b.at) - (a.doneAt || a.at); }).slice(0, 4);
     var wishes = S.wishes.slice().sort(function (a, b) { return b.at - a.at; });
-    var favs = favList();
+    var allFavs = favList('all');
+    var mineFavs = favList('mine');
+    var favs = favScope() === 'mine' ? mineFavs : allFavs;
 
     $('#view').innerHTML = topbarHTML('点菜的人躺着，做饭的人站着') +
       '<section class="sec">' +
@@ -883,19 +894,22 @@
                        : emptyHTML('愿望清单是空的', '想吃的新菜先记这里，不占今天的胃')) +
       '</section>' +
       '<section class="sec">' +
-        '<div class="sec-head"><h2>大家的收藏</h2>' +
-          '<span class="muted">' + favs.length + ' 道</span></div>' +
+        '<div class="sec-head"><h2>收藏</h2>' +
+          '<div class="seg">' +
+            '<button class="' + (favScope() === 'all' ? 'on' : '') + '" data-act="fav-scope" data-s="all">全家 ' + allFavs.length + '</button>' +
+            '<button class="' + (favScope() === 'mine' ? 'on' : '') + '" data-act="fav-scope" data-s="mine">我的 ' + mineFavs.length + '</button>' +
+          '</div></div>' +
         (favs.length
           ? favs.map(function (f) {
               var p = pal(f.d.pal);
               return '<button class="fav-row" data-act="fridge-open" data-id="' + f.d.id + '">' +
                 '<span class="row-thumb" style="--a:' + p.a + ';--b:' + p.b + '">' + f.d.emoji + '</span>' +
                 '<span class="row-main"><strong>' + esc(f.d.title) + '</strong>' +
-                  '<span>' + esc(f.who.map(function (m) { return m.name; }).join('、')) + ' 收藏</span></span>' +
+                  '<span>' + esc(whoLabel(f.who)) + ' 收藏</span></span>' +
                 '<span class="fav-who">' + f.who.map(function (m) { return m.emoji; }).join('') + '</span>' +
               '</button>';
             }).join('')
-          : emptyHTML('还没有人收藏', '点开一道菜，右下角点心形就收藏了')) +
+          : emptyHTML(favScope() === 'mine' ? '你还没收藏过' : '还没有人收藏', '点开一道菜，左下角点心形就收藏了')) +
       '</section>' +
       (done.length ? '<section class="sec">' +
         '<div class="sec-head"><h2>最近做过</h2><span class="muted">' + done.length + ' 道</span></div>' +
@@ -993,6 +1007,7 @@
           (cloudOn ? '<button class="ghost" data-act="sync-now">同步</button>' : '') +
         '</div>' +
       '</section>' +
+      '<section class="sec">' + installCardHTML() + '</section>' +
       '<section class="sec">' +
         '<div class="sec-head"><h2>这一家人</h2><span class="muted">点一下可以改</span></div>' +
         '<div class="list">' + S.members.map(memberCard).join('') + '</div>' +
@@ -1328,7 +1343,51 @@
     return list;
   }
 
-  /* ---------------- 日历 + 时钟 ---------------- */
+  /* ---------------- 装到桌面（PWA） ---------------- */
+  var installPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    installPrompt = e;
+    if (S && S.tab === 'us') renderUs();
+  });
+  window.addEventListener('appinstalled', function () {
+    installPrompt = null;
+    toast('已装到桌面');
+  });
+
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+           window.navigator.standalone === true;
+  }
+
+  function installNow() {
+    if (!installPrompt) {
+      toast('这个浏览器请用「分享 → 添加到主屏幕」');
+      return;
+    }
+    installPrompt.prompt();
+    installPrompt.userChoice.then(function () { installPrompt = null; });
+  }
+
+  function installCardHTML() {
+    if (isStandalone()) {
+      return '<div class="note">' + MASCOT +
+        '<p>你正在用装好的版本运行，全屏、独立图标，和 App 一样。</p></div>';
+    }
+    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+              (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var body = installPrompt
+      ? '<button class="primary sm" data-act="install">装到手机桌面</button>'
+      : (ios
+          ? '<p>iPhone：用 <b>Safari</b> 打开 → 底部「分享」按钮 → <b>添加到主屏幕</b>。</p>'
+          : '<p>安卓：浏览器右上角菜单 → <b>添加到主屏幕 / 安装应用</b>。<br>微信里打开的不行，要用 Chrome 或系统浏览器。</p>');
+    return '<div class="install-card">' +
+      '<div class="ic-top">' + MASCOT + '<strong>装到手机桌面</strong></div>' +
+      '<div class="ic-body">' + body + '</div>' +
+    '</div>';
+  }
+
+
   var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
@@ -1981,6 +2040,11 @@
       case 'season-fruit':
         openFruit(el.dataset.fruit);
         break;
+      case 'fav-scope':
+        S.favScope = el.dataset.s === 'mine' ? 'mine' : 'all';
+        save();
+        render();
+        break;
       case 'order-more':
         var wrap = el.closest('.order-wrap');
         if (wrap) wrap.classList.toggle('open');
@@ -2170,6 +2234,9 @@
         copyText(location.origin + location.pathname);
         toast('邀请链接复制好了，发给家人就行');
         break;
+      case 'install':
+        installNow();
+        break;
       case 'sync-now':
         if (cloudSyncOnce) {
           cloudSyncOnce(true);
@@ -2309,6 +2376,13 @@
   if (['home', 'want', 'cart', 'us'].indexOf(S.tab) < 0) S.tab = 'home';
   render();
   setInterval(tickClock, 20000);
+
+  /* 装到桌面：Service Worker 只能在 https（或 localhost）下注册 */
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* 忽略 */ });
+    });
+  }
 
   /* 深链：#dish-d2 直达菜品 / #cook-d2 直接开做 / #tab-cart 直达某个 tab */
   (function deepLink() {

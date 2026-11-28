@@ -71,7 +71,7 @@ window.CLOUD = (function () {
   }
 
   /* 这几项是「本机在看哪儿」，不推到云端，免得家人一改动就把你拽到他那一页 */
-  var UI_KEYS = ['tab', 'filter', 'searching', 'query', 'fridge', 'fridgeMode', 'libQuery', 'libFilter'];
+  var UI_KEYS = ['tab', 'filter', 'searching', 'query', 'fridge', 'fridgeMode', 'libQuery', 'libFilter', 'favScope'];
   function snapshot(state) {
     var c = {};
     for (var k in state) { if (UI_KEYS.indexOf(k) < 0) c[k] = state[k]; }

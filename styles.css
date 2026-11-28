@@ -707,6 +707,40 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appe
   font-size: 13px;
 }
 
+
+
+/* 分段切换（全家 / 我的） */
+.seg {
+  display: flex; gap: 2px;
+  background: #F1EBE0;
+  border-radius: 999px;
+  padding: 2px;
+}
+.seg button {
+  font-size: 11px; font-weight: 800;
+  color: #8A8078;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.seg button.on {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 4px rgba(120, 96, 72, .1);
+}
+/* ---------- 装到桌面卡片 ---------- */
+.install-card {
+  background: linear-gradient(148deg, #FFF6E9, #FCE9DC);
+  border-radius: 18px;
+  padding: 14px 15px;
+  box-shadow: var(--shadow);
+}
+.ic-top { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
+.ic-top svg { width: 34px; height: 34px; flex: 0 0 34px; }
+.ic-top strong { font-size: 14px; font-weight: 900; }
+.ic-body { font-size: 11.5px; line-height: 1.75; color: #7B6A58; }
+.ic-body b { color: #4E3A2A; }
+.ic-body .primary { margin-top: 4px; }
 /* ---------- 空态 ---------- */
 .empty {
   display: flex; flex-direction: column; align-items: center;
