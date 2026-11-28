@@ -238,10 +238,23 @@
   /* 首次拉取成功之前不许推：否则这台设备的初始数据会把全家的覆盖掉 */
   var cloudReady = false;
   var cloudSyncOnce = null;
+  var brandTaps = 0, brandTapAt = 0;
 
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 忽略 */ }
     if (window.CLOUD && window.CLOUD.on && cloudReady) window.CLOUD.push(S);
+  }
+
+  /* 维护用：清空本机 + 云端，回到初始状态（只有隐藏手势能调） */
+  function resetAll() {
+    try { localStorage.removeItem(KEY); } catch (e) { /* 忽略 */ }
+    S = hydrate();
+    migrateFamily();
+    render();
+    if (window.CLOUD && window.CLOUD.on && window.CLOUD.drop) {
+      window.CLOUD.drop().then(function () { window.CLOUD.now(S); });
+    }
+    toast('已经重来一遍');
   }
 
   /* 换成云端的版本（家人改过就套用过来）
@@ -682,7 +695,7 @@
   function topbarHTML(sub) {
     return '' +
       '<header class="topbar">' +
-        '<div class="brand">' +
+        '<div class="brand" data-act="brand-tap">' +
           '<div class="logo-chip">' + MASCOT + '</div>' +
           '<div><h1>丸子小食堂</h1><p>' + esc(sub) + '</p></div>' +
         '</div>' +
@@ -1028,7 +1041,6 @@
             : '这一版的数据先存在这台设备上。等接上云端，收藏、点过的菜、采购勾选会在几秒内同步给全家 —— 不用注册，扫码就进。') + '</p>' +
         '</div>' +
       '</section>' +
-      '<button class="danger-link" data-act="reset">清空演示数据，重新来过</button>' +
       '<div style="height:20px"></div>';
   }
 
@@ -2359,16 +2371,17 @@
           toast('正在同步…');
         }
         break;
-      case 'reset':
-        if (confirm('清空全部数据、回到初始状态？\n\n注意：全家人的数据会一起重置，包括云端那份。')) {
-          try { localStorage.removeItem(KEY); } catch (e) { /* 忽略 */ }
-          S = hydrate();
-          render();
-          if (window.CLOUD && window.CLOUD.on && window.CLOUD.drop) {
-            /* 先删云端再推新的，否则一刷新又被旧数据盖回去 */
-            window.CLOUD.drop().then(function () { window.CLOUD.now(S); });
+      /* 隐藏入口：在「我们」页连点左上角标题 5 次才会触发，家人碰不到 */
+      case 'brand-tap':
+        if (S.tab !== 'us') break;
+        var nowT = Date.now();
+        brandTaps = (nowT - brandTapAt < 900) ? brandTaps + 1 : 1;
+        brandTapAt = nowT;
+        if (brandTaps >= 5) {
+          brandTaps = 0;
+          if (confirm('【维护模式】清空全部数据、回到初始状态？\n\n全家人的数据都会重置，包括云端那份。平时不要点。')) {
+            resetAll();
           }
-          toast('已经重来一遍');
         }
         break;
       case 'save-member':
