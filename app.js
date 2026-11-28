@@ -159,12 +159,12 @@
     '鸡腿肉': '鸡肉', '鸡中翅': '鸡肉',
     '虾仁': '虾', '虾皮': '虾', '鲈鱼': '鱼',
     '嫩豆腐': '豆腐', '老豆腐': '豆腐', '内酯豆腐': '豆腐',
-    '青尖椒': '青椒', '四季豆': '豆角', '西芹': '芹菜', '香菇': '菌菇',
+    '青尖椒': '青椒', '四季豆': '豆角', '西芹': '芹菜', '香菇': '菌菇', '油菜': '青菜',
     '甜玉米': '玉米', '细面': '面食', '米饭': '米'
   };
   /* 厨房默认有的，不算「要备」的门槛 */
   var PANTRY = {
-    '小葱': 1, '生姜': 1, '大蒜': 1, '蒜末': 1, '青蒜': 1, '香菜': 1, '葱花': 1,
+    '小葱': 1, '大葱': 1, '生姜': 1, '大蒜': 1, '蒜末': 1, '青蒜': 1, '香菜': 1, '葱花': 1,
     '蜂蜜': 1, '枸杞': 1
   };
 
@@ -380,6 +380,8 @@
     }
     var h = 0;
     for (var j = 0; j < it[0].length; j++) h = (h * 31 + it[0].charCodeAt(j)) % 9973;
+    /* 有 HowToCook 的文字做法就用它，没有就还是只有视频 */
+    var extra = (window.STEPS_EXTRA || {})[it[0]];
     return {
       id: 'lib-' + it[6],
       title: it[0],
@@ -392,8 +394,8 @@
       serves: 0,
       spice: inferSpice(stuff),
       allergens: inferAllergens(stuff),
-      ing: stuff.map(function (n) { return [n, '适量']; }),
-      steps: [],
+      ing: (extra && extra.ing && extra.ing.length) ? extra.ing : stuff.map(function (n) { return [n, '适量']; }),
+      steps: (extra && extra.steps) ? extra.steps : [],
       video: it[5] || '',
       tools: it[4] || '',
       method: it[3] || '',
@@ -495,8 +497,8 @@
 
   function ensureDaily(force) {
     var k = dayKey();
-    if (!force && S.dailyDate === k && (S.daily || []).length >= 4) return;
-    S.daily = pickRecommend(6).map(function (d) { return d.id; });
+    if (!force && S.dailyDate === k && (S.daily || []).length >= 8) return;
+    S.daily = pickRecommend(8).map(function (d) { return d.id; });
     S.dailyDate = k;
     save();
   }
@@ -1402,8 +1404,14 @@
     return out;
   }
 
-  /* 今日推荐：6 道 = 自家菜单挑 2 + 全库挑 4，时令蔬菜加权 */
+  /* 是不是汤类：标签里带「汤」，或者菜名里有汤/羹 */
+  function isSoup(d) {
+    return (d.tags || []).indexOf('汤') >= 0 || /汤|羹/.test(d.title);
+  }
+
+  /* 今日推荐：8 道 = 自家挑 2 + 全库挑 4 + 汤挑 2（汤固定在最后两位） */
   function pickRecommend(n) {
+    n = n || 8;
     function weight(d) {
       var dd = d.last ? (Date.now() - d.last) / DAY : 45;
       var s;
@@ -1413,14 +1421,22 @@
       if (hitSeason(d)) s *= 1.8;                   // 时令的菜加权
       return s;
     }
-    var mine = S.dishes.map(function (d) { return { d: d, w: weight(d) }; });
-    var all = catalog().map(function (d) { return { d: d, w: weight(d) }; });
+    function notSoup(d) { return !isSoup(d); }
+    var mine = S.dishes.filter(notSoup).map(function (d) { return { d: d, w: weight(d) }; });
+    var all = catalog().filter(notSoup).map(function (d) { return { d: d, w: weight(d) }; });
+    var soups = catalog().filter(isSoup).map(function (d) { return { d: d, w: weight(d) }; });
 
     var out = sample(mine, 2);
     var used = {};
     out.forEach(function (d) { used[d.id] = 1; });
-    out = out.concat(sample(all.filter(function (x) { return !used[x.d.id]; }), n - out.length));
-    return out;
+
+    /* 先凑满前面几道（不含汤） */
+    var mainWant = Math.max(0, n - 2) - out.length;
+    out = out.concat(sample(all.filter(function (x) { return !used[x.d.id]; }), mainWant));
+    out.forEach(function (d) { used[d.id] = 1; });
+
+    /* 最后两个位置留给汤 */
+    return out.concat(sample(soups.filter(function (x) { return !used[x.d.id]; }), 2));
   }
 
   /* 时令面板只显示「真能搜出菜」的蔬菜，点进去不会是空的 */
@@ -2753,6 +2769,7 @@
     useVeg: useVeg,
     season: function () { return { key: currentSeason(), data: seasonData(), shelf: shelfVeg() }; },
     hitSeason: hitSeason,
+    isSoup: isSoup,
     wish: toggleWish,
     dropOrder: dropOrder,
     favList: favList,
