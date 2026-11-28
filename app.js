@@ -785,19 +785,19 @@
     $('#view').innerHTML = topbarHTML(sub) +
       daylineHTML() +
       bdayBannerHTML(bdays) +
+      '<button class="fridge-entry" data-act="open-finder">' +
+        '<span class="fe-ico">🧭</span>' +
+        '<span class="fe-txt"><strong>找菜 / 加菜</strong>' +
+          '<em>看冰箱里有什么、翻全部菜品、或自己加一道</em></span>' +
+        '<span class="fe-arrow">›</span>' +
+      '</button>' +
       seasonPanelHTML() +
       '<section class="sec rec-sec">' +
         '<div class="sec-head"><h2>今日推荐</h2>' +
           '<button class="ghost" data-act="reroll">换一批 ↻</button></div>' +
         '<div class="grid">' + daily.map(posterCard).join('') + '</div>' +
         '<p class="rec-tip">从 ' + (LIB.length + S.dishes.length) + ' 道菜里按「最近没做 + 当季」挑的</p>' +
-      '</section>' +
-      '<button class="fridge-entry" data-act="open-finder">' +
-        '<span class="fe-ico">🧭</span>' +
-        '<span class="fe-txt"><strong>找菜 / 加菜</strong>' +
-          '<em>看冰箱里有什么、翻全部菜品、或自己加一道</em></span>' +
-        '<span class="fe-arrow">›</span>' +
-      '</button>';
+      '</section>';
     tickClock();
   }
 
